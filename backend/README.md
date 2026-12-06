@@ -53,3 +53,17 @@ The private storage bucket and Gmail OAuth client still require server-side
 configuration. The public Site must use only the publishable Supabase key; the
 service-role key and Gmail refresh token must remain in an Edge Function or
 other server environment.
+
+## Website form intake
+
+The public `green-india-public` Edge Function receives Suggest a Location and Contact Us reports without exposing database credentials. It stores each report in `submissions` with `review_status = submitted` and queues an `email_outbox` record addressed to `vrikshsetu9@gmail.com`.
+
+The Admin dashboard's **Download Excel / CSV** button uses the authenticated `green-india-api/admin/submissions.csv` route. Excel opens the UTF-8 CSV directly, including the report payload and moderation status.
+
+For immediate email delivery, configure these Edge Function secrets:
+
+- `RESEND_API_KEY`
+- `EMAIL_FROM` (a verified sender, for example `Green India <reports@example.org>`)
+- `EMAIL_TO` (optional; defaults to `vrikshsetu9@gmail.com`)
+
+Without those secrets, records remain safely queued for review and CSV export; the site does not claim that an email was sent.
