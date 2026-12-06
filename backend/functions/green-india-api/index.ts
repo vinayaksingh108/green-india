@@ -8,6 +8,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const env = (name: string) => Deno.env.get(name) || '';
 const base = () => env('SUPABASE_URL');
 const serviceHeaders = () => ({ apikey: env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: `Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`, 'Content-Type': 'application/json' });
+const csvCell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
 
 async function db(path: string, init: RequestInit = {}) {
   const response = await fetch(`${base()}/rest/v1/${path}`, { ...init, headers: { ...serviceHeaders(), ...(init.headers || {}) } });
@@ -66,6 +67,17 @@ Deno.serve(async (request) => {
       const owner = await appUser(user); owner.appId = owner.id;
       if (!await reviewer(owner)) return json({ error: 'reviewer_role_required' }, 403);
       return json({ submissions: await db('submissions?select=*&order=created_at.desc&limit=100'), extractions: await db('document_extractions?select=*&order=created_at.desc&limit=100') });
+    }
+
+    if (url.pathname === '/admin/submissions.csv' && request.method === 'GET') {
+      const user = await userFrom(request);
+      if (!user) return json({ error: 'authentication_required' }, 401);
+      const owner = await appUser(user); owner.appId = owner.id;
+      if (!await reviewer(owner)) return json({ error: 'reviewer_role_required' }, 403);
+      const rows = await db('submissions?select=id,submission_type,submitter_name,submitter_email,review_status,payload,created_at,reviewed_at,decision_note&order=created_at.desc&limit=2000');
+      const header = ['id', 'submission_type', 'submitter_name', 'submitter_email', 'review_status', 'created_at', 'reviewed_at', 'decision_note', 'payload'];
+      const lines = [header.map(csvCell).join(','), ...(rows || []).map((row: any) => [row.id, row.submission_type, row.submitter_name, row.submitter_email, row.review_status, row.created_at, row.reviewed_at, row.decision_note, JSON.stringify(row.payload || {})].map(csvCell).join(','))];
+      return new Response(`\ufeff${lines.join('\n')}`, { status: 200, headers: { ...cors, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="green-india-submissions.csv"' } });
     }
 
     if (url.pathname === '/admin/review' && request.method === 'POST') {
