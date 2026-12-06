@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import LOCS from '../data/plantationLocations.json';
 import STATES from '../data/states.json';
 import LocationCard from '../components/LocationCard';
+import RouteLink from '../components/RouteLink';
 import { fmt } from '../utils/geo';
 
 const fade = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true }, transition: { duration: 0.6, delay: i * 0.1 } });
@@ -19,8 +20,8 @@ export default function Home() {
         <motion.h1 {...fade(1)} className="max-w-3xl font-display text-5xl font-bold leading-tight md:text-7xl">Every Tree Starts With a Place.</motion.h1>
         <motion.p {...fade(2)} className="mt-6 max-w-xl text-lg text-white/80">Green India identifies and maps potential plantation sites across India, from state to district to individual plots, so planting begins where it matters.</motion.p>
         <motion.div {...fade(3)} className="mt-8 flex flex-wrap gap-3">
-          <a href="#/explore" className="rounded-full bg-lime px-6 py-3 font-semibold text-forest shadow-lg hover:bg-white">Explore Plantation Map</a>
-          <a href="#/recommend" className="rounded-full border border-white/40 px-6 py-3 font-semibold hover:bg-white/10">Find Suitable Trees</a><a href="#/suggest" className="rounded-full border border-white/40 px-6 py-3 font-semibold hover:bg-white/10">Suggest a Location</a></motion.div>
+          <RouteLink href="#/explore" className="rounded-full bg-lime px-6 py-3 font-semibold text-forest shadow-lg hover:bg-white">Explore Plantation Map</RouteLink>
+          <RouteLink href="#/recommend" className="rounded-full border border-white/40 px-6 py-3 font-semibold hover:bg-white/10">Find Suitable Trees</RouteLink><RouteLink href="#/suggest" className="rounded-full border border-white/40 px-6 py-3 font-semibold hover:bg-white/10">Suggest a Location</RouteLink></motion.div>
       </div></section>
 
     <section className="mx-auto grid max-w-7xl gap-10 px-4 py-20 md:grid-cols-2">
@@ -36,6 +37,6 @@ export default function Home() {
     <section className="mx-auto max-w-7xl px-4 py-20">
       <h2 className="font-display text-3xl font-bold text-forest">Featured locations</h2><p className="mb-6 text-sm text-ink/60">Source: NRSC / DoLR Wastelands Atlas 2010</p>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{featured.map((l) => <LocationCard key={l.id} loc={l} />)}</div></section>
-    <section className="bg-sage/30 py-16"><div className="mx-auto grid max-w-7xl gap-8 px-4 md:grid-cols-2"><div><p className="text-sm font-semibold uppercase tracking-wide text-leaf">Verification first</p><h2 className="mt-2 font-display text-3xl font-bold text-forest">A map marker is not permission.</h2><p className="mt-3 text-ink/80">We keep ecological suitability, permission status, verification status and plantation activity separate. Missing authority information is shown openly instead of being inferred.</p></div><div className="rounded-2xl bg-white p-6 ring-1 ring-forest/10"><h3 className="font-display text-xl font-semibold text-forest">Collaborate with Green India</h3><p className="mt-2 text-sm text-ink/70">Government departments, NGOs and communities can share corrections and future records for human review.</p><a href="#/transparency" className="mt-4 inline-block text-sm font-semibold text-leaf underline">Read our transparency commitments</a></div></div></section>
+    <section className="bg-sage/30 py-16"><div className="mx-auto grid max-w-7xl gap-8 px-4 md:grid-cols-2"><div><p className="text-sm font-semibold uppercase tracking-wide text-leaf">Verification first</p><h2 className="mt-2 font-display text-3xl font-bold text-forest">A map marker is not permission.</h2><p className="mt-3 text-ink/80">We keep ecological suitability, permission status, verification status and plantation activity separate. Missing authority information is shown openly instead of being inferred.</p></div><div className="rounded-2xl bg-white p-6 ring-1 ring-forest/10"><h3 className="font-display text-xl font-semibold text-forest">Collaborate with Green India</h3><p className="mt-2 text-sm text-ink/70">Government departments, NGOs and communities can share corrections and future records for human review.</p><RouteLink href="#/transparency" className="mt-4 inline-block text-sm font-semibold text-leaf underline">Read our transparency commitments</RouteLink></div></div></section>
   </>;
 }

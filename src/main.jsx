@@ -4,4 +4,5 @@ import 'leaflet/dist/leaflet.css';
 import './index.css';
 import App from './App.jsx';
 import { LanguageProvider } from './hooks/useLanguage.jsx';
-createRoot(document.getElementById('root')).render(<LanguageProvider><App /></LanguageProvider>);
+import ErrorBoundary from './components/ErrorBoundary.jsx';
+createRoot(document.getElementById('root')).render(<ErrorBoundary><LanguageProvider><App /></LanguageProvider></ErrorBoundary>);

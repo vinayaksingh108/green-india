@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 // Hash routing: browser back/forward always restores the map level (#/explore/<state>/<district>/<locationId>).
 export const go = (path) => {
-  const next = '#/' + path;
-  if (window.location.hash !== next) window.location.hash = next.slice(1);
+  const next = path ? '#/' + path : '#/';
+  if (window.location.hash !== next) window.history.pushState({}, '', next);
   window.dispatchEvent(new Event('green-india-route'));
 };
 const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);

@@ -7,6 +7,7 @@ import { exact, slug, STATUS } from '../utils/geo';
 import STATES from '../data/states.json';
 import LOCS from '../data/plantationLocations.json';
 import Breadcrumb from '../components/Breadcrumb';
+import RouteLink from '../components/RouteLink';
 import TreeMarker from '../components/TreeMarker';
 import LocationPopup from '../components/LocationPopup';
 import LocationCard from '../components/LocationCard';
@@ -117,13 +118,13 @@ export default function ExploreMap({ seg }) {
       </div>
 
       {level === 1 && <div className="mt-5 flex flex-wrap items-center gap-2 text-sm"><span className="text-ink/60">Districts with records:</span>
-        {districtNames.map((n) => <a key={n} href={`#/explore/${st.slug}/${slug(n)}`} className="rounded-full bg-lime/30 px-3 py-1 font-medium text-forest hover:bg-lime/60">{n}</a>)}</div>}
+        {districtNames.map((n) => <RouteLink key={n} href={`#/explore/${st.slug}/${slug(n)}`} className="rounded-full bg-lime/30 px-3 py-1 font-medium text-forest hover:bg-lime/60">{n}</RouteLink>)}</div>}
 
       {level === 2 && <div className="mt-12">
         <h2 className="font-display text-2xl font-bold text-forest">Plantation locations in {dFeat.properties.district}</h2>
         <SearchFilter locs={locs} f={f} setF={setF} shown={shown} />
         {shown.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map((l) => <LocationCard key={l.id} loc={l} />)}</div>
-          : <p className="rounded-2xl bg-white p-8 text-center text-ink/70 ring-1 ring-forest/10">{locs.length ? 'No locations match these filters.' : 'No plantation records for this district yet.'} <a className="font-medium text-leaf underline" href={'#/explore/' + st.slug}>Back to {st.name}</a></p>}
+          : <p className="rounded-2xl bg-white p-8 text-center text-ink/70 ring-1 ring-forest/10">{locs.length ? 'No locations match these filters.' : 'No plantation records for this district yet.'} <RouteLink className="font-medium text-leaf underline" href={'#/explore/' + st.slug}>Back to {st.name}</RouteLink></p>}
       </div>}
     </div></section>;
 }
