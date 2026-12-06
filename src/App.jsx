@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import useHash, { go } from './hooks/useHash';
+import useHash from './hooks/useHash';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
@@ -22,16 +22,6 @@ import Monitoring from './pages/Monitoring';
 export default function App() {
   const seg = useHash();
   const page = seg[0] || 'home';
-  useEffect(() => {
-    const onInternalLink = (event) => {
-      const link = event.target.closest?.('a[href^="#/"]');
-      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      go(link.getAttribute('href').slice(2));
-    };
-    document.addEventListener('click', onInternalLink, true);
-    return () => document.removeEventListener('click', onInternalLink, true);
-  }, []);
   useEffect(() => window.scrollTo(0, 0), [page, page === 'location' ? seg[1] : '']);
   return <>
     <Navbar page={page} />
