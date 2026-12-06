@@ -1,0 +1,41 @@
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://sojemhxlzpuydsvjsdac.supabase.co';
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_eErOIjuc0HA9RS38egHeTQ_ldgfAymU';
+
+export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+async function request(path, options = {}) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_KEY,
+      Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json', Prefer: 'return=representation' } : {}),
+      ...options.headers,
+    },
+  });
+  if (!response.ok) throw new Error(`Supabase request failed (${response.status})`);
+  return response.status === 204 ? null : response.json();
+}
+
+export async function getPublishedSites() {
+  if (!supabaseConfigured) return [];
+  const rows = await request('plantation_sites?select=id,site_name,district_id,district:districts(name),address,location,permission_status,verification_status,activity_status,season,source_document_id&published_at=not.is.null&withdrawn_at=is.null&verification_status=eq.officially_verified');
+  return (rows || []).map((row) => {
+    const point = typeof row.location === 'string' ? row.location.match(/POINT\(([-\d.]+)\s+([-\d.]+)\)/i) : null;
+    return {
+      id: `verified-${row.id}`,
+      name: row.site_name,
+      district: row.district?.name || '',
+      description: row.address || 'Officially verified plantation site.',
+      lat: point ? Number(point[2]) : null,
+      lng: point ? Number(point[1]) : null,
+      permissionStatus: row.permission_status,
+      verificationStatus: row.verification_status,
+      activityStatus: row.activity_status,
+      season: row.season || null,
+      source: row.source_document_id ? 'Verified source document' : 'Source awaiting verification',
+      precision: point ? 'exact' : 'district',
+    };
+  });
+}
+

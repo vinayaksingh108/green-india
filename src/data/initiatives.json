@@ -1,0 +1,75 @@
+[
+ {
+  "id": "i1",
+  "title": "Vriksharopan Mahayagya 2026 (Ek Ped Maa Ke Naam)",
+  "status": "completed",
+  "location": "Statewide, launched in Gorakhpur",
+  "date": "12 Jul 2026",
+  "trees": 352789926,
+  "label": "Planted",
+  "partners": [
+   "Forest, Environment & Climate Change Dept (nodal)",
+   "Other state departments",
+   "Railways",
+   "Ministry of Defence"
+  ],
+  "blurb": "Single-day statewide plantation on forest, panchayat, railway, defence, roadside and private land, with geo-tagging of plantations."
+ },
+ {
+  "id": "i2",
+  "title": "Aviral Dhara riverbank plantation",
+  "status": "ongoing",
+  "location": "13 rivers incl. Ganga, Yamuna, Gomti, Saryu",
+  "date": "2026 monsoon season",
+  "trees": 38300000,
+  "label": "Target",
+  "partners": [
+   "UP Forest Department"
+  ],
+  "blurb": "2,673 locations identified within 5 km of river banks across 22,240+ hectares. Progress figures not published."
+ },
+ {
+  "id": "i3",
+  "title": "Ganga Expressway plantation",
+  "status": "ongoing",
+  "location": "594-km Ganga Expressway",
+  "date": "2026",
+  "trees": 550000,
+  "label": "Target",
+  "partners": [
+   "UP Forest Department"
+  ],
+  "blurb": "Plantation over 500 hectares along both sides of the expressway."
+ },
+ {
+  "id": "i4",
+  "title": "Gorakhpur district plantation drive",
+  "status": "completed",
+  "location": "Gorakhpur",
+  "date": "12 Jul 2026",
+  "trees": 5528600,
+  "label": "Target",
+  "partners": [
+   "Forest Dept (19.4 lakh)",
+   "Rural Development (18.6 lakh)",
+   "Agriculture",
+   "Horticulture"
+  ],
+  "blurb": "District share of the state drive. Actual district count not published."
+ },
+ {
+  "id": "i5",
+  "title": "Agra district plantation drive",
+  "status": "ongoing",
+  "location": "Agra",
+  "date": "2026",
+  "trees": 5394000,
+  "label": "Target",
+  "partners": [
+   "Forest Dept (about 19 lakh)",
+   "Municipal bodies",
+   "Educational institutions"
+  ],
+  "blurb": "Van Mahotsav 2026 and Ek Ped Maa Ke Naam campaign. Actual count not published."
+ }
+]

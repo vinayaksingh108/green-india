@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@theme { --color-forest:#14532D; --color-leaf:#16A34A; --color-paper:#F8FAF7; --color-sage:#E6F0E8; --color-lime:#A3E635; --color-ink:#1F2937;
+ --font-display:'Fraunces',Georgia,serif; --font-sans:'Inter',system-ui,sans-serif; }
+html{scroll-behavior:smooth} body{background:var(--color-paper);color:var(--color-ink);font-family:var(--font-sans)}
+.leaflet-container{font-family:inherit}
+.tree-icon{background:none;border:0}
+.tree-icon svg{width:100%;height:100%;transition:transform .2s;transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.tree-icon:hover svg{transform:scale(1.15)}
+.tree-icon.sel svg{filter:drop-shadow(0 0 7px #A3E635) drop-shadow(0 0 2px #fff)}
