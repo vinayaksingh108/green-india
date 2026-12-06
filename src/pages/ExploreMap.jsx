@@ -24,8 +24,12 @@ const LAYERS = {
 function Fit({ bounds, point }) {
   const map = useMap();
   useEffect(() => {
+    // Leaflet can measure a container before the route transition finishes.
+    // Recalculate its size before fitting so a newly opened map is painted immediately.
+    const frame = window.requestAnimationFrame(() => map.invalidateSize({ pan: false }));
     if (point) map.flyTo(point, 15, { duration: 1.2 });
     else if (bounds) map.flyToBounds(bounds, { padding: [24, 24], duration: 1.2 });
+    return () => window.cancelAnimationFrame(frame);
   }, [bounds && bounds.toBBoxString(), point && point.join()]); // eslint-disable-line
   return null;
 }
@@ -87,7 +91,7 @@ export default function ExploreMap({ seg }) {
       <MapSearch />
       <div ref={mapRef} className="relative h-[72vh] min-h-[480px] scroll-mt-20 overflow-hidden rounded-3xl shadow-xl ring-1 ring-forest/10">
         <MapContainer bounds={INDIA} className="h-full w-full" style={{ background: '#E6F0E8' }} zoomSnap={0.25} minZoom={4}>
-          {level === 2 && <TileLayer key={layer} {...LAYERS[layer]} />}
+          <TileLayer key={layer} {...LAYERS[layer]} />
           {level === 0 && states && <GeoJSON key="states" data={states} style={stateStyle} onEachFeature={onState} />}
           {level > 0 && dists && <GeoJSON key={'d' + level + dSlug} data={dists} style={distStyle} onEachFeature={onDist} />}
           {level === 2 && mode === 'sites' && locs.filter((l) => l.lat != null && (shown.includes(l) || l.id === locId)).map((l) => <TreeMarker key={l.id} loc={l} selected={l.id === locId} onClick={() => go(`explore/${st.slug}/${dSlug}/${l.id}`)} />)}
@@ -105,6 +109,7 @@ export default function ExploreMap({ seg }) {
         {level === 2 && mode === 'sites' && <div className="absolute bottom-6 left-3 z-[1000] rounded-xl bg-white/90 p-3 text-xs shadow backdrop-blur">
           {Object.values(STATUS).map((s) => <p key={s.label} className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />{s.label}</p>)}</div>}
         {toast && <div role="status" className="absolute left-1/2 top-14 z-[1000] -translate-x-1/2 rounded-full bg-forest px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
+          {((level === 0 && !states) || (level > 0 && !dists)) && <div className="absolute inset-0 z-[900] grid place-items-center bg-paper/60"><p className="rounded-xl bg-white px-4 py-3 text-sm text-ink shadow">Loading map data…</p></div>}
         {sel && <LocationPopup loc={sel} onClose={() => go(`explore/${st.slug}/${dSlug}`)} />}
       </div>
 
