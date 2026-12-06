@@ -86,6 +86,9 @@ export default function ExploreMap({ seg }) {
   return <section className="min-h-screen bg-paper pb-16 pt-24">
     <div className="mx-auto max-w-7xl px-4">
       <Breadcrumb items={crumbs} />
+      {(level === 1 || level === 2) && <button onClick={() => go(level === 2 ? 'explore/' + st.slug : 'explore')} className="mb-3 inline-flex items-center gap-1 rounded-full border border-forest/20 bg-white px-3 py-1.5 text-sm font-semibold text-forest shadow-sm hover:bg-lime/20">
+        ← {level === 2 ? 'Back to Uttar Pradesh map' : 'Back to India map'}
+      </button>}
       <h1 className="mb-1 font-display text-3xl font-bold text-forest">{level === 0 ? 'Explore India' : level === 1 ? st.name : dFeat.properties.district}</h1>
       <p className="mb-4 text-sm text-ink/70">{level === 0 ? 'Select Uttar Pradesh to begin. Other states are coming soon.' : level === 1 ? 'Green districts have plantation records. Select any district to zoom in.' : 'Each tree marks a district-level zone record at an approximate position. Exact site markers will replace it once verified.'}</p>
       <MapSearch />
