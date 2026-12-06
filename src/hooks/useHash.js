@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 export const go = (path) => {
   const next = '#/' + path;
   if (window.location.hash !== next) window.location.hash = next.slice(1);
+  window.dispatchEvent(new Event('green-india-route'));
 };
 const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 export default function useHash() {
@@ -11,8 +12,12 @@ export default function useHash() {
     const sync = () => setSeg(read());
     sync();
     window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    window.addEventListener('green-india-route', sync);
     return () => {
       window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('green-india-route', sync);
     };
   }, []);
   return seg;
