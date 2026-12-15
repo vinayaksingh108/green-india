@@ -8,7 +8,7 @@ export default function LocationPopup({loc,onClose}){
   return <aside className="map-popup" aria-live="polite">
     <button aria-label={bi('Close','बंद करें')} onClick={onClose}><X size={18}/></button>
     <h3>{loc.name}</h3>
-    <p>{exact(loc)?bi('Site coordinates','स्थान के निर्देशांक'):bi('Approximate district reference','अनुमानित ज़िला संदर्भ')}</p>
+    <p>{exact(loc)?bi('Site coordinates','स्थान के निर्देशांक'):loc.precision==='community-point'?bi('Community-confirmed coordinates','समुदाय द्वारा पुष्टि किए गए निर्देशांक'):bi('Approximate district reference','अनुमानित ज़िला संदर्भ')}</p>
     <StatusBadge loc={loc}/>
     <Link className="btn primary" to={'location/'+loc.id} icon={BookOpen}>{bi('View full record','पूरा अभिलेख देखें')}</Link>
   </aside>;

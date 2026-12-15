@@ -28,7 +28,7 @@ export default function LocationDetails({id}){
   };
   const fields=[
     ['District','ज़िला',l.district],['Tehsil / block','तहसील / ब्लॉक',l.block],['Village / ward','गाँव / वार्ड',l.village],
-    ['Precision','सटीकता',precise?point.join(', '):bi('District only','केवल ज़िला')],
+    ['Precision','सटीकता',precise?point.join(', '):l.precision==='community-point'?bi('Community-confirmed coordinates','समुदाय द्वारा पुष्टि किए गए निर्देशांक')+': '+l.lat+', '+l.lng:bi('District only','केवल ज़िला')],
     ['Land category','भूमि श्रेणी',l.landCategory],['Planning area','योजना क्षेत्र',l.areaHa!=null?fmt(l.areaHa)+' ha':null],
     ['Ownership','स्वामित्व',l.landOwnership],['Authority','प्राधिकरण',l.responsibleAuthority],['Approvals','स्वीकृतियाँ',l.permissionNotes],
     ['Permitted species','अनुमत प्रजातियाँ',l.permittedSpecies?.join(', ')],['Restrictions','प्रतिबंध',l.restrictions],
@@ -41,7 +41,7 @@ export default function LocationDetails({id}){
       <article className="panel prose">
         <h2>{bi('Access & permission','पहुँच और अनुमति')}</h2>
         <StatusBadge loc={l}/>
-        <p className="notice">{l.accessRestrictions|| (precise?bi('Confirm access conditions and any required approvals before visiting.','जाने से पहले पहुँच की शर्तें व आवश्यक अनुमति जाँचें।'):bi('This record covers a district. Directions are unavailable until an exact site is verified.','यह ज़िला संदर्भ है। सही स्थान का सत्यापन होने तक रास्ता उपलब्ध नहीं है।'))}</p>
+        <p className="notice">{l.accessRestrictions|| (l.precision==='community-point'?bi('Coordinates were confirmed by the submitter. Plantation permission and access require authority confirmation.','निर्देशांक की पुष्टि सुझावकर्ता ने की है। रोपण अनुमति और पहुँच की पुष्टि संबंधित प्राधिकरण से आवश्यक है।'):precise?bi('Confirm access conditions and any required approvals before visiting.','जाने से पहले पहुँच की शर्तें व आवश्यक अनुमति जाँचें।'):bi('This record covers a district. Directions are unavailable until an exact site is verified.','यह ज़िला संदर्भ है। सही स्थान का सत्यापन होने तक रास्ता उपलब्ध नहीं है।'))}</p>
         {(point||bounds)&&<MapContainer key={id} center={point||bounds.getCenter()} zoom={8} zoomSnap={.25} scrollWheelZoom={false} className="detail-map">
           <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors"/>
           {district&&!point&&<GeoJSON data={district} style={{color:'#17533c',weight:2}}/>}

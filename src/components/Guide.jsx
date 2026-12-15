@@ -32,7 +32,7 @@ export function Metrics({total}) {
   const {bi}=useLanguage();
   const stats = [
     [MapPinned, total, bi('Districts mapped','ज़िले मानचित्र पर'), up],
-    [FileText, LOCS.length, bi('Planning records','योजना अभिलेख'), up+'/records'],
+    [FileText, LOCS.length, bi('Map records','मानचित्र अभिलेख'), up+'/records'],
     [Trees, SPECIES.length, bi('Tree species','वृक्ष प्रजातियाँ'), 'species'],
     [Leaf, new Set(LOCS.map(l=>l.landUse).filter(Boolean)).size, bi('Landscape types','भूभाग के प्रकार'), 'dashboard'],
   ];
