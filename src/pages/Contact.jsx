@@ -12,6 +12,7 @@ export default function Contact({suggest=false,district,record}){
   const [done,setDone]=useState(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
+  const [draft,setDraft]=useState(null);
   const location=topic==='location';
   const topics=[['general','General enquiry','सामान्य पूछताछ'],['location','Suggest a location','स्थान सुझाएँ'],['correction','Report a correction','सुधार भेजें'],['gov','Government collaboration','सरकारी सहयोग'],['ngo','NGO or volunteer project','संस्था या स्वयंसेवी परियोजना']];
   async function submit(e){
@@ -24,6 +25,7 @@ export default function Contact({suggest=false,district,record}){
       if(!values.district||!values.place||!values.description)return setError(bi('Enter the district, place and description.','ज़िला, स्थान और विवरण लिखें।'));
       if((values.lat||values.lng)&&!validPoint({lat:Number(values.lat),lng:Number(values.lng)}))return setError(bi('Enter both coordinates within India, or leave both blank.','भारत के भीतर दोनों निर्देशांक लिखें या दोनों खाली छोड़ें।'));
     }else if(!values.subject||values.message.length<10)return setError(bi('Enter a subject and at least 10 characters in your message.','विषय और कम से कम 10 अक्षरों का संदेश लिखें।'));
+    setDraft({values,location});
     setBusy(true);
     try{
       const result=await submitPublicReport(location?'plantation_site':'contact_message',{...values,topic});
@@ -34,6 +36,7 @@ export default function Contact({suggest=false,district,record}){
       setError(bi('We couldn’t confirm receipt. Please try again or email the team.','प्राप्ति की पुष्टि नहीं हुई। दोबारा प्रयास करें या टीम को ईमेल भेजें।'));
     }finally{setBusy(false)}
   }
+  const emailLink=draft && 'mailto:'+mail+'?subject='+encodeURIComponent(draft.location?'Green India location suggestion':('Green India contact: '+(draft.values.subject||'')))+'&body='+encodeURIComponent(Object.entries(draft.values).map(([k,v])=>k+': '+v).join('\n'));
   const input=(name,en,hi,props={})=><label>{bi(en,hi)}{props.required?' *':''}<input name={name} maxLength={240} {...props}/></label>;
   return <section className="wrap page contribution">
     <div className="form-aside">
@@ -44,6 +47,8 @@ export default function Contact({suggest=false,district,record}){
     </div>
     {done?<div className="panel prose" role="status"><CheckCircle2 size={36}/><h2>{bi('Received for review','समीक्षा के लिए प्राप्त')}</h2>
       <p>{bi('Keep this reference for follow-up.','इस संदर्भ को सुरक्षित रखें।')}</p><code>{done}</code>
+      {draft&&<p>{bi('Open your email app to send a copy directly to the Green India inbox.','ग्रीन इंडिया को सीधे प्रति भेजने के लिए अपना ईमेल ऐप खोलें।')}</p>}
+      {draft&&<a className="btn secondary" href={emailLink}><Mail size={18}/>{bi('Send a copy by email','ईमेल से प्रति भेजें')}</a>}
       {location&&<p>{bi('Please wait for official permission before planting.','रोपण से पहले आधिकारिक अनुमति लें।')}</p>}
       <button className="btn primary" onClick={()=>setDone(null)}>{bi('Send another','फिर से भेजें')}</button>
     </div>:<form className="panel form-grid" onSubmit={submit}>
@@ -67,7 +72,7 @@ export default function Contact({suggest=false,district,record}){
         <textarea key={location} name={location?'description':'message'} rows={5} minLength={location?1:10} maxLength={10000} required/>
       </label>
       <p className="wide hint privacy"><LockKeyhole size={17}/>{bi('Contact details stay private. Please leave out sensitive locations and confidential information.','संपर्क जानकारी निजी रहेगी। संवेदनशील स्थान या गोपनीय जानकारी न भेजें।')} {location&&bi('A suggestion does not grant permission.','सुझाव से रोपण की अनुमति नहीं मिलती।')}</p>
-      {error&&<p className="wide" role="alert">{error}</p>}
+      {error&&<p className="wide" role="alert">{error} {draft&&<a className="text-link" href={emailLink}>{bi('Email the team instead','टीम को ईमेल भेजें')}</a>}</p>}
       <button className="btn primary wide" disabled={busy}><Send size={18}/>{busy?bi('Sending…','भेज रहे हैं…'):location?bi('Submit for review','समीक्षा के लिए भेजें'):bi('Send message','संदेश भेजें')}</button>
     </form>}
   </section>;

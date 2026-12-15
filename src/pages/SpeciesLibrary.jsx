@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Search, Sprout, Droplets, Ruler, MoveHorizontal} from 'lucide-react';
 import SPECIES from '../data/species.json';
+import REFERENCE from '../data/upSpeciesReference.json';
 import {useLanguage} from '../hooks/useLanguage';
 import {Head,Plant,Link,Empty} from '../components/Guide';
 
@@ -34,6 +35,8 @@ export default function SpeciesLibrary(){
   const [q,setQ]=useState('');
   const [filters,set]=useState({});
   const rows=SPECIES.filter(s=>[s.commonName,s.hindiName,s.scientificName].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&Object.entries(filters).every(([key,value])=>!value||s[key].includes(value)));
+  const references=REFERENCE.filter(row=>row.join(' ').toLowerCase().includes(q.trim().toLowerCase()));
+  const filtered=Object.values(filters).some(Boolean);
   const reset=()=>{setQ('');set({})};
   return <section className="wrap page">
     <Head label={bi('Botanical guide','वनस्पति मार्गदर्शिका')} title={t('species')} action={<Link className="btn primary" to="recommend" icon={Sprout}>{t('recommend')}</Link>}>
@@ -48,6 +51,12 @@ export default function SpeciesLibrary(){
     </div>
     <div className="between found"><span role="status">{rows.length} {bi('species','प्रजातियाँ')}</span><button className="text-link" onClick={reset}>{bi('Clear filters','फ़िल्टर हटाएँ')}</button></div>
     <div className="trees">{rows.map(s=><TreeProfile key={s.id} tree={s}/>)}</div>
-    {!rows.length&&<Empty title={bi('No matching species','कोई मिलान नहीं')} action={<button className="btn secondary" onClick={reset}>{bi('Show all trees','सभी वृक्ष देखें')}</button>}/>}
+    {!filtered&&references.length>0&&<section className="block-space">
+      <h2>{bi('More trees in the UP reference','उत्तर प्रदेश के संदर्भ में और वृक्ष')}</h2>
+      <p className="notice">{bi('These names come from the historical Uttar Pradesh Protection of Trees Act schedules. Botanical names are transcribed as published and may be outdated. Site suitability and current taxonomy need review.','ये नाम उत्तर प्रदेश वृक्ष संरक्षण अधिनियम की ऐतिहासिक अनुसूचियों से हैं। वनस्पति नाम मूल स्रोत के अनुसार हैं और पुराने हो सकते हैं। स्थानीय उपयुक्तता और वर्तमान नाम की जाँच आवश्यक है।')}</p>
+      <div className="panel"><dl className="facts">{references.map(([name,hi,botanical])=><div key={name}><dt>{bi(name,hi)} · {bi(hi,name)}</dt><dd><i>{botanical}</i></dd></div>)}</dl>
+      <a className="text-link" target="_blank" rel="noreferrer" href="https://upload.indiacode.nic.in/showfile?actid=AC_UP_88_464_00005_00005_1633600001989&amp;filename=english_45_of_1976.pdf&amp;type=actfile">{bi('Read the source','मूल स्रोत पढ़ें')}</a></div>
+    </section>}
+    {!rows.length&&(!references.length||filtered)&&<Empty title={bi('No matching species','कोई मिलान नहीं')} action={<button className="btn secondary" onClick={reset}>{bi('Show all trees','सभी वृक्ष देखें')}</button>}/>}
   </section>;
 }
