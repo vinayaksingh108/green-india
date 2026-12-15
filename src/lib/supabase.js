@@ -19,22 +19,24 @@ async function request(path, options = {}) {
 
 export async function getPublishedSites() {
   if (!supabaseConfigured) return [];
-  const rows = await request('plantation_sites?select=id,site_name,district_id,district:districts(name),address,location,permission_status,verification_status,activity_status,season,source_document_id&published_at=not.is.null&withdrawn_at=is.null&verification_status=eq.officially_verified');
+  const rows = await request('plantation_sites?select=id,site_name,district_id,district:districts(name),address,location,is_approximate,permission_status,verification_status,activity_status,season,source_document_id&published_at=not.is.null&withdrawn_at=is.null&verification_status=eq.officially_verified');
   return (rows || []).map((row) => {
     const point = typeof row.location === 'string' ? row.location.match(/POINT\(([-\d.]+)\s+([-\d.]+)\)/i) : null;
+    const coords = row.location?.type === 'Point' ? row.location.coordinates : point ? [Number(point[1]),Number(point[2])] : null;
+    const precise = row.is_approximate === false && coords?.length >= 2;
     return {
       id: `verified-${row.id}`,
       name: row.site_name,
       district: row.district?.name || '',
       description: row.address || 'Officially verified plantation site.',
-      lat: point ? Number(point[2]) : null,
-      lng: point ? Number(point[1]) : null,
+      lat: precise ? coords[1] : null,
+      lng: precise ? coords[0] : null,
       permissionStatus: row.permission_status,
       verificationStatus: row.verification_status,
       activityStatus: row.activity_status,
       season: row.season || null,
       source: row.source_document_id ? 'Verified source document' : 'Source awaiting verification',
-      precision: point ? 'exact' : 'district',
+      precision: precise ? 'exact' : 'district',
     };
   });
 }

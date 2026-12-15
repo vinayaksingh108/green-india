@@ -1,2 +1,14 @@
-import RouteLink from '../components/RouteLink';
-export default function Nurseries() { return <section className="min-h-screen bg-paper pb-20 pt-28"><div className="mx-auto max-w-4xl px-4"><p className="text-sm font-semibold uppercase tracking-wide text-leaf">Planting support</p><h1 className="mt-2 font-display text-4xl font-bold text-forest">Find Nurseries</h1><div className="mt-8 rounded-2xl bg-white p-8 ring-1 ring-forest/10"><h2 className="font-display text-2xl font-semibold text-forest">Verified nursery records are not available yet</h2><p className="mt-3 text-ink/70">Green India will publish government, NGO and private nursery records only after confirming the name, location, contact details, species availability and verification date. No nursery record is fabricated in this release.</p><RouteLink href="#/contact" className="mt-6 inline-block rounded-full bg-forest px-5 py-2 font-semibold text-white">Help add a verified record</RouteLink></div></div></section>; }
+import { Head,Plant,Link } from '../components/Guide';
+import { useLanguage } from '../hooks/useLanguage';
+export default function Nurseries(){
+  const {bi,t}=useLanguage();
+  return <section className="wrap page ask">
+    <Plant id="jamun"/><Head label={bi('Sourcing saplings','पौधे प्राप्त करें')} title={t('nurseries')}>{bi('We have no verified nursery listings for Uttar Pradesh yet.','उत्तर प्रदेश में अभी कोई सत्यापित पौधशाला सूचीबद्ध नहीं है।')}</Head>
+    <div className="panel prose">
+      <h2>{bi('Before making a trip','जाने से पहले')}</h2>
+      <p>{bi('Ask your district forest or horticulture office for a nearby nursery. Confirm the species, stock, price, collection rules and opening hours directly with the nursery.','ज़िला वन या उद्यान विभाग से पास की पौधशाला के बारे में पूछें। पौधशाला से प्रजाति, उपलब्धता, मूल्य, वितरण नियम और समय की पुष्टि करें।')}</p>
+      <p>{bi('Know a nursery? Send its name, district and a public contact or official listing for review.','किसी पौधशाला का नाम, ज़िला और सार्वजनिक संपर्क या आधिकारिक सूची समीक्षा के लिए भेजें।')}</p>
+      <div className="buttons"><Link className="btn primary" to="contact">{bi('Suggest a nursery','पौधशाला सुझाएँ')}</Link><Link className="btn secondary" to="species">{t('species')}</Link></div>
+    </div>
+  </section>;
+}

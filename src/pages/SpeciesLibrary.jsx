@@ -1,15 +1,53 @@
-import { useMemo, useState } from 'react';
+import {useState} from 'react';
+import {Search, Sprout, Droplets, Ruler, MoveHorizontal} from 'lucide-react';
 import SPECIES from '../data/species.json';
-import { useLanguage } from '../hooks/useLanguage.jsx';
-const pill = 'rounded-full bg-lime/20 px-3 py-1 text-xs font-medium text-forest';
-export default function SpeciesLibrary() {
-  const { lang } = useLanguage();
-  const [q, setQ] = useState('');
-  const [purpose, setPurpose] = useState('all');
-  const [water, setWater] = useState('all');
-  const purposes = [...new Set(SPECIES.flatMap((s) => s.purpose))];
-  const rows = useMemo(() => SPECIES.filter((s) => (!q || `${s.commonName} ${s.hindiName} ${s.scientificName}`.toLowerCase().includes(q.toLowerCase())) && (purpose === 'all' || s.purpose.includes(purpose)) && (water === 'all' || s.water === water)), [q, purpose, water]);
-  return <section className="min-h-screen bg-paper pb-20 pt-28"><div className="mx-auto max-w-7xl px-4"><p className="text-sm font-semibold uppercase tracking-wide text-leaf">Tree knowledge</p><h1 className="mt-2 font-display text-4xl font-bold text-forest">{lang === 'hi' ? 'वृक्ष पुस्तकालय' : 'Tree Species Library'}</h1><p className="mt-3 max-w-3xl text-ink/70">A searchable starting point for ecological suitability. A species suggestion is not permission to plant; local authority and site conditions always come first.</p>
-    <div className="my-8 grid gap-3 md:grid-cols-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search common, Hindi or scientific name" aria-label="Search tree species" className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm" /><select value={purpose} onChange={(e) => setPurpose(e.target.value)} aria-label="Filter by purpose" className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm"><option value="all">All plantation purposes</option>{purposes.map((p) => <option key={p}>{p}</option>)}</select><select value={water} onChange={(e) => setWater(e.target.value)} aria-label="Filter by water requirement" className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm"><option value="all">All water requirements</option><option value="low">Low water</option><option value="medium">Medium water</option></select></div>
-    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{rows.map((s) => <article key={s.id} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-forest/10"><div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold text-forest">{s.commonName}</h2><p className="text-sm text-leaf">{s.hindiName} · <i>{s.scientificName}</i></p></div><span className={pill}>{s.nativeStatus.startsWith('Native') ? 'Native' : 'Check status'}</span></div><div className="flex flex-wrap gap-1.5">{s.purpose.map((p) => <span className={pill} key={p}>{p}</span>)}</div><dl className="mt-4 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt className="text-ink/60">Water</dt><dd className="font-medium">{s.water}</dd></div><div className="flex justify-between gap-3"><dt className="text-ink/60">Mature height</dt><dd className="font-medium">{s.height}</dd></div><div className="flex justify-between gap-3"><dt className="text-ink/60">Spacing</dt><dd className="font-medium">{s.spacing}</dd></div></dl><p className="mt-4 text-sm text-ink/80">{s.benefits}</p><p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Restriction / limitation: {s.restrictions}</p><p className="mt-3 text-xs text-ink/50">Reference: {s.source}</p></article>)}</div>{!rows.length && <p className="rounded-2xl bg-white p-8 text-center text-ink/70">No species match these filters.</p>}</div></section>;
+import {useLanguage} from '../hooks/useLanguage';
+import {Head,Plant,Link,Empty} from '../components/Guide';
+
+const terms={shade:'छाया',riverside:'नदी किनारे',biodiversity:'जैव विविधता',roadside:'सड़क किनारे',heritage:'विरासत',food:'फल',community:'सामुदायिक',park:'उद्यान',timber:'लकड़ी','erosion-control':'कटाव नियंत्रण',low:'कम',medium:'मध्यम',hot:'गर्म',dry:'शुष्क',tropical:'उष्णकटिबंधीय',loam:'दोमट',wet:'गीली',alluvial:'जलोढ़',sandy:'रेतीली'};
+export const term=(v,bi)=>bi(v.charAt(0).toUpperCase()+v.slice(1).replace('-',' '),terms[v]||v);
+export const options=(key,bi)=>[...new Set(SPECIES.flatMap(s=>s[key]))].map(v=><option key={v} value={v}>{term(v,bi)}</option>);
+
+export function TreeProfile({tree:s,match=false}){
+  const {bi}=useLanguage();
+  const words=values=>values.map(v=>term(v,bi)).join(', ');
+  const fields=[
+    ['Origin','मूल',s.nativeStatus],['Climate','जलवायु',words(s.climate)],['Soil','मिट्टी',words(s.soil)],['Purpose','उद्देश्य',words(s.purpose)],
+    ['Roots','जड़ें',s.roots],['Season','मौसम',s.season],['Care','देखभाल',s.maintenance],['Check first','सावधानियाँ',s.restrictions],['Sources','स्रोत',s.source]
+  ];
+  return <article className="tree panel">
+    <div className="specimen"><Plant id={s.id}/></div>
+    <div className="tree-data">
+      <h2>{bi(s.commonName,s.hindiName)} <span>{bi(s.hindiName,s.commonName)}</span></h2><i>{s.scientificName}</i>
+      <div className="tree-specs">{[[Droplets,bi('Water','पानी'),term(s.water,bi)],[Ruler,bi('Height','ऊँचाई'),s.height],[MoveHorizontal,bi('Spacing','दूरी'),s.spacing]].map(([Icon,label,value])=>
+        <div key={label}><span><Icon size={16}/>{label}</span>{value}</div>)}</div>
+      <p>{s.benefits}</p>
+      {match&&<p><strong>{bi('Care','देखभाल')}</strong> · {s.maintenance}</p>}
+      <details><summary>{bi('Growing guide & sources','रोपण विधि और स्रोत')}</summary>
+        <dl className="facts">{fields.map(([title,hi,value])=><div key={title}><dt>{bi(title,hi)}</dt><dd>{value}</dd></div>)}</dl></details>
+    </div>
+  </article>;
+}
+
+export default function SpeciesLibrary(){
+  const {t,bi}=useLanguage();
+  const [q,setQ]=useState('');
+  const [filters,set]=useState({});
+  const rows=SPECIES.filter(s=>[s.commonName,s.hindiName,s.scientificName].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&Object.entries(filters).every(([key,value])=>!value||s[key].includes(value)));
+  const reset=()=>{setQ('');set({})};
+  return <section className="wrap page">
+    <Head label={bi('Botanical guide','वनस्पति मार्गदर्शिका')} title={t('species')} action={<Link className="btn primary" to="recommend" icon={Sprout}>{t('recommend')}</Link>}>
+      {bi('Compare the trees of Uttar Pradesh by water needs, soil and space. Check local restrictions before planting.','पानी, मिट्टी और जगह के आधार पर उत्तर प्रदेश के पेड़ों की तुलना करें। रोपण से पहले स्थानीय प्रतिबंध जाँचें।')}
+    </Head>
+    <div className="library-tools">
+      <label className="search"><Search size={19}/><input type="search" aria-label={bi('Search trees','वृक्ष खोजें')} placeholder={bi('Common, Hindi or scientific name','हिन्दी, अंग्रेज़ी या वैज्ञानिक नाम')} value={q} onChange={e=>setQ(e.target.value)}/></label>
+      {[['purpose','All uses','सभी उपयोग'],['water','Water needs','पानी'],['soil','All soils','सभी मिट्टियाँ'],['climate','All climates','सभी जलवायु']].map(([key,en,hi])=>
+        <select aria-label={bi(en,hi)} key={key} value={filters[key]||''} onChange={e=>set({...filters,[key]:e.target.value})}>
+          <option value="">{bi(en,hi)}</option>{options(key,bi)}
+        </select>)}
+    </div>
+    <div className="between found"><span role="status">{rows.length} {bi('species','प्रजातियाँ')}</span><button className="text-link" onClick={reset}>{bi('Clear filters','फ़िल्टर हटाएँ')}</button></div>
+    <div className="trees">{rows.map(s=><TreeProfile key={s.id} tree={s}/>)}</div>
+    {!rows.length&&<Empty title={bi('No matching species','कोई मिलान नहीं')} action={<button className="btn secondary" onClick={reset}>{bi('Show all trees','सभी वृक्ष देखें')}</button>}/>}
+  </section>;
 }

@@ -1,30 +1,21 @@
 import { useEffect, useState } from 'react';
-import indiaStates from '../data/india-states.json';
 import upDistricts from '../data/up-districts.json';
 
-const cache = {};
-const bundled = {
-  '/geo/india-states.geojson': indiaStates,
-  '/geo/up-districts.geojson': upDistricts,
-};
-
-export default function useGeo(url) {
-  const [d, setD] = useState(url ? (cache[url] || bundled[url] || null) : null);
-  useEffect(() => {
-    if (!url) {
-      setD(null);
-      return;
-    }
-    if (bundled[url]) {
-      cache[url] = bundled[url];
-      setD(bundled[url]);
-      return;
-    }
-    if (cache[url]) {
-      setD(cache[url]);
-      return;
-    }
-    fetch(url).then((r) => r.json()).then((j) => setD((cache[url] = j))).catch(() => setD(null));
-  }, [url]);
-  return d;
+// UP is immediately usable on the district route. Load the national layer on demand.
+const cache = {'/geo/up-districts.geojson':upDistricts};
+export default function useGeo(url){
+  const [result,setResult]=useState(null);
+  useEffect(()=>{
+    if(!url||cache[url])return;
+    let active=true;
+    const fetchFile=()=>fetch(url).then(r=>{if(!r.ok)throw Error();return r.json()});
+    const request=url==='/geo/india-states.geojson'?
+      import('../data/india-states.json').then(m=>m.default).catch(fetchFile):fetchFile();
+    request.then(data=>{
+      cache[url]=data;
+      if(active)setResult({url,data});
+    }).catch(()=>{if(active)setResult({url,data:null})});
+    return ()=>{active=false};
+  },[url]);
+  return cache[url]||(result?.url===url?result?.data:null);
 }

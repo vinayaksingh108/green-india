@@ -1,43 +1,68 @@
 import { useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
+import { Copy, Map, Flag, Navigation, MapPin } from 'lucide-react';
 import useGeo from '../hooks/useGeo';
-import STATES from '../data/states.json';
-import LOCS from '../data/plantationLocations.json';
-import { directions, exact, fieldOrAwaiting, fmt, mapPath, mapsView } from '../utils/geo';
-import Breadcrumb from '../components/Breadcrumb';
+import useRecords from '../hooks/useRecords';
+import { useLanguage } from '../hooks/useLanguage';
+import { directions, exact, fmt, mapPath, mapsView, slug, validPoint } from '../utils/geo';
+import { Link, Head, Empty, up } from '../components/Guide';
 import StatusBadge from '../components/StatusBadge';
-import Photo from '../components/Photo';
-import RouteLink from '../components/RouteLink';
 import TreeMarker from '../components/TreeMarker';
-import { speciesFor, useLabel } from '../utils/planting';
+import { Fit } from './ExploreMap';
 
-export default function LocationDetails({ id }) {
-  const l = LOCS.find((x) => x.id === id);
-  const [copied, setCopied] = useState(false);
-  const dists = useGeo(STATES[0].districtsFile);
-  const feat = dists && l && !exact(l) ? dists.features.find((f) => f.properties.district === l.district) : null;
-  if (!l) return <section className="grid min-h-screen place-items-center pt-24"><p>Location not found. <RouteLink className="text-leaf underline" href="#/explore">Back to map</RouteLink></p></section>;
-  const share = () => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); };
-  const facts = [['District', l.district], ['Tehsil / block', fieldOrAwaiting(l.block)], ['Village / ward', fieldOrAwaiting(l.village)], ['Coordinates', exact(l) ? `${l.lat}, ${l.lng}` : 'District-level zone (marker is approximate)'], ['Planning area', fmt(l.areaHa) + ' ha'], ['Planting habitat', useLabel(l)], ['Land ownership', fieldOrAwaiting(l.landOwnership)], ['Responsible authority', fieldOrAwaiting(l.responsibleAuthority)], ['Permission', fieldOrAwaiting(l.permissionNotes)], ['Plantation season', fieldOrAwaiting(l.season)], ['Last verification', fieldOrAwaiting(l.lastVerified)], ['Source / evidence', l.source]];
-  return <section className="bg-paper pb-16 pt-24"><div className="mx-auto max-w-5xl px-4">
-    <Breadcrumb items={[{ label: 'India', href: '#/explore' }, { label: 'Uttar Pradesh', href: '#/explore/uttar-pradesh' }, { label: l.district, href: '#/' + mapPath({ ...l, id: '' }).replace(/\/$/, '') }, { label: l.name }]} />
-    <Photo loc={l} className="h-64 rounded-3xl md:h-80" />
-    <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
-      <div><StatusBadge loc={l} /><h1 className="mt-2 font-display text-3xl font-bold text-forest">{l.name}</h1><p className="text-ink/70">{l.district}, Uttar Pradesh</p></div>
-      <div className="flex flex-wrap gap-2">
-        <RouteLink href={'#/' + mapPath(l)} className="rounded-lg bg-forest px-4 py-2 text-sm font-medium text-white hover:bg-leaf">View on Map</RouteLink>
-        {exact(l) ? <><a href={mapsView(l)} target="_blank" rel="noreferrer" className="rounded-lg border border-forest/30 px-4 py-2 text-sm font-medium text-forest hover:bg-forest/5">View on Google Maps</a><a href={directions(l)} target="_blank" rel="noreferrer" className="rounded-lg border border-forest/30 px-4 py-2 text-sm font-medium text-forest hover:bg-forest/5">Get Directions</a></> : <span className="rounded-lg bg-amber-50 px-4 py-2 text-xs text-amber-800">Exact navigation unavailable: approximate district record</span>}
-        <button onClick={share} className="rounded-lg border border-forest/30 px-4 py-2 text-sm font-medium text-forest hover:bg-forest/5">{copied ? 'Link copied' : 'Share'}</button></div></div>
-    <div className="mt-8 grid gap-8 md:grid-cols-2">
-      <div className="space-y-6">
-        <dl className="divide-y divide-forest/10 rounded-2xl bg-white ring-1 ring-forest/10">{facts.map(([k, v]) => <div key={k} className="flex justify-between gap-4 p-3 text-sm"><dt className="text-ink/60">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}</dl>
-        <div><h2 className="font-display text-lg font-semibold text-forest">Suggested tree species</h2><p className="mt-1 text-xs text-ink/60">Shortlist for site screening; confirm soil, water regime, native status and permissions before planting.</p><div className="mt-2 flex flex-wrap gap-2">{speciesFor(l).map((s) => <span key={s} className="rounded-full bg-lime/30 px-3 py-1 text-sm text-forest">{s}</span>)}</div></div>
-        <div><h2 className="font-display text-lg font-semibold text-forest">Environmental importance</h2><p className="mt-1 text-sm text-ink/80">{l.importance}</p></div>
-        <div><h2 className="font-display text-lg font-semibold text-forest">Access and maintenance</h2><p className="mt-1 text-sm text-ink/80">{fieldOrAwaiting(l.maintenance)}</p></div>
-        <div><h2 className="font-display text-lg font-semibold text-forest">Remarks</h2><p className="mt-1 text-sm text-ink/80">{l.remarks}</p></div>
+export default function LocationDetails({id}){
+  const {bi,t}=useLanguage();
+  const {records,loading,failed}=useRecords();
+  const l=records.find(x=>x.id===id&&!x.sensitive);
+  const [notice,setNotice]=useState('');
+  const districts=useGeo('/geo/up-districts.geojson');
+  const district=districts?.features.find(f=>f.properties.district===l?.district);
+  if(!l)return <div className="wrap page"><Empty title={loading?bi('Loading…','खुल रहा है…'):failed?bi('Records unavailable','अभिलेख अनुपलब्ध'):bi('Record unavailable','अभिलेख उपलब्ध नहीं है')} action={<Link className="btn primary" to={up}>{t('explore')}</Link>}/></div>;
+  const precise=exact(l);
+  const point=precise?[l.lat,l.lng]:null;
+  const bounds=district&&L.geoJSON(district).getBounds();
+  const copy=async value=>{
+    try{await navigator.clipboard.writeText(value);setNotice(bi('Copied to clipboard','कॉपी हो गया'))}
+    catch{setNotice(value)}
+  };
+  const fields=[
+    ['District','ज़िला',l.district],['Tehsil / block','तहसील / ब्लॉक',l.block],['Village / ward','गाँव / वार्ड',l.village],
+    ['Precision','सटीकता',precise?point.join(', '):bi('District only','केवल ज़िला')],
+    ['Land category','भूमि श्रेणी',l.landCategory],['Planning area','योजना क्षेत्र',l.areaHa!=null?fmt(l.areaHa)+' ha':null],
+    ['Ownership','स्वामित्व',l.landOwnership],['Authority','प्राधिकरण',l.responsibleAuthority],['Approvals','स्वीकृतियाँ',l.permissionNotes],
+    ['Permitted species','अनुमत प्रजातियाँ',l.permittedSpecies?.join(', ')],['Restrictions','प्रतिबंध',l.restrictions],
+    ['Season','मौसम',l.season],['Maintenance','देखभाल',l.maintenance],['Last verified','अंतिम सत्यापन',l.lastVerified],['Source','स्रोत',l.source]
+  ];
+  return <section className="wrap page">
+    <Link className="text-link" to={up+'/'+slug(l.district)}>{bi('Back to district','ज़िले पर वापस')}</Link>
+    <Head title={l.name} action={<Link to={mapPath(l)} icon={Map} className="btn primary">{t('explore')}</Link>}>{l.description}</Head>
+    <div className="split">
+      <article className="panel prose">
+        <h2>{bi('Access & permission','पहुँच और अनुमति')}</h2>
+        <StatusBadge loc={l}/>
+        <p className="notice">{l.accessRestrictions|| (precise?bi('Confirm access conditions and any required approvals before visiting.','जाने से पहले पहुँच की शर्तें व आवश्यक अनुमति जाँचें।'):bi('This record covers a district. Directions are unavailable until an exact site is verified.','यह ज़िला संदर्भ है। सही स्थान का सत्यापन होने तक रास्ता उपलब्ध नहीं है।'))}</p>
+        {(point||bounds)&&<MapContainer key={id} center={point||bounds.getCenter()} zoom={8} zoomSnap={.25} scrollWheelZoom={false} className="detail-map">
+          <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors"/>
+          {district&&!point&&<GeoJSON data={district} style={{color:'#17533c',weight:2}}/>}
+          {validPoint(l)&&<TreeMarker loc={l} selected/>}<Fit point={point} bounds={bounds}/>
+        </MapContainer>}
+        <div className="buttons">{precise&&<>
+          <a href={mapsView(l)} target="_blank" rel="noreferrer" className="btn primary"><MapPin size={18}/> {bi('View on Google Maps','Google Maps पर देखें')}</a>
+          <a href={directions(l)} target="_blank" rel="noreferrer" className="btn secondary"><Navigation size={18}/>{bi('Get Directions','रास्ता देखें')}</a>
+          <button className="text-link" onClick={()=>copy(point.join(', '))}>{bi('Copy coordinates','निर्देशांक कॉपी करें')}</button>
+        </>}
+        <button className="text-link" onClick={()=>copy(window.location.href)}><Copy size={17}/>{bi('Copy share link','लिंक कॉपी करें')}</button></div>
+        {notice&&<p role="status">{notice}</p>}
+        {l.species?.length>0&&<><h3>{bi('Species to assess','विचारणीय प्रजातियाँ')}</h3><p>{l.species.join(' · ')}</p><Link to="species" className="text-link">{t('species')}</Link></>}
+        {l.importance&&<><h3>{bi('Ecology','पारिस्थितिकी')}</h3><p>{l.importance}</p></>}
+        {l.remarks&&<><h3>{bi('Field notes','क्षेत्रीय टिप्पणी')}</h3><p>{l.remarks}</p></>}
+      </article>
+      <div className="panel prose">
+        <h2>{bi('Record details','अभिलेख विवरण')}</h2>
+        <dl className="facts">{fields.map(([key,hi,value])=><div key={key}><dt>{bi(key,hi)}</dt><dd>{value||bi('Information awaiting verification.','जानकारी का सत्यापन शेष है।')}</dd></div>)}</dl>
+        <Link className="text-link" to={'contact/'+id} icon={Flag}>{bi('Report incorrect information','गलत जानकारी की रिपोर्ट करें')}</Link>
       </div>
-      {!exact(l) ? (feat ? <MapContainer bounds={L.geoJSON(feat).getBounds()} scrollWheelZoom={false} className="h-80 rounded-2xl shadow ring-1 ring-forest/10 md:h-full md:min-h-[420px]"><TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" /><GeoJSON data={feat} style={{ color: '#14532D', weight: 3, fillColor: '#16A34A', fillOpacity: 0.15 }} />{l.lat != null && <TreeMarker loc={l} selected />}</MapContainer> : <div className="h-80 rounded-2xl bg-forest/5 md:min-h-[420px]" />) : <MapContainer center={[l.lat, l.lng]} zoom={15} scrollWheelZoom={false} className="h-80 rounded-2xl shadow ring-1 ring-forest/10 md:h-full md:min-h-[420px]">
-        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" /><TreeMarker loc={l} selected /></MapContainer>}
-    </div></div></section>;
+    </div>
+  </section>;
 }

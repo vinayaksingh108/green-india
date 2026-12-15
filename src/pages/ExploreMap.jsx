@@ -1,130 +1,165 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, GeoJSON, useMap, ZoomControl } from 'react-leaflet';
+import { Maximize, Minimize, LocateFixed, Search, MapPinned, ListFilter, MapPinPlus, ChevronLeft, ChevronRight, Layers, Info } from 'lucide-react';
 import L from 'leaflet';
 import useGeo from '../hooks/useGeo';
 import { go } from '../hooks/useHash';
-import { exact, slug, STATUS } from '../utils/geo';
-import STATES from '../data/states.json';
-import LOCS from '../data/plantationLocations.json';
-import Breadcrumb from '../components/Breadcrumb';
-import RouteLink from '../components/RouteLink';
+import useRecords from '../hooks/useRecords';
+import { useLanguage } from '../hooks/useLanguage';
+import { exact, validPoint, mapPath, slug, PERMISSION, verificationFor } from '../utils/geo';
+import { Link, up, habitats } from '../components/Guide';
 import TreeMarker from '../components/TreeMarker';
 import LocationPopup from '../components/LocationPopup';
 import LocationCard from '../components/LocationCard';
-import MapSearch from '../components/MapSearch';
 import SearchFilter, { DEF, applyFilters } from '../components/SearchFilter';
-import { getPublishedSites } from '../lib/supabase';
+import { labelFor } from '../components/StatusBadge';
+import names from '../data/districtNames.json';
+import STATES from '../data/states.json';
 
-const INDIA = L.latLngBounds([6, 68], [37.6, 97.5]);
-const LAYERS = {
-  street: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors' },
-  sat: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Imagery © Esri' },
+const INDIA=L.latLngBounds([6,68],[37.6,97.5]);
+const layers={
+  street:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'},
+  sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',attribution:'Imagery © Esri and contributors'}
 };
+const palette=['#dae1d6','#68a385','#17533c'];
 
-// Smoothly zooms to a bounds (state/district) or a point (selected location).
-function Fit({ bounds, point }) {
-  const map = useMap();
-  useEffect(() => {
-    // Leaflet can measure a container before the route transition finishes.
-    // Recalculate its size before fitting so a newly opened map is painted immediately.
-    const frame = window.requestAnimationFrame(() => map.invalidateSize({ pan: false }));
-    if (point) map.flyTo(point, 15, { duration: 1.2 });
-    else if (bounds) map.flyToBounds(bounds, { padding: [24, 24], duration: 1.2 });
-    return () => window.cancelAnimationFrame(frame);
-  }, [bounds && bounds.toBBoxString(), point && point.join()]); // eslint-disable-line
+export function Fit({bounds,point,reset}){
+  const map=useMap();
+  const box=bounds?.toBBoxString(),coords=point?.join();
+  useEffect(()=>{
+    let frame;
+    const refit=()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        map.invalidateSize({pan:false});
+        if(point)map.setView(point,15,{animate:false});
+        else if(bounds)map.fitBounds(bounds,{paddingTopLeft:[18,45],paddingBottomRight:[18,22],animate:false});
+      });
+    };
+    const observer=new ResizeObserver(refit);
+    observer.observe(map.getContainer());
+    refit();
+    return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
+  },[map,box,coords,reset]);
   return null;
 }
 
-export default function ExploreMap({ seg }) {
-  const st = STATES.find((s) => s.slug === seg[1]);
-  const dSlug = st ? seg[2] : null;
-  const locId = dSlug ? seg[3] : null;
-  const states = useGeo('/geo/india-states.geojson');
-  const dists = useGeo(st && st.districtsFile);
-  const dFeat = dists && dists.features.find((f) => slug(f.properties.district) === dSlug);
-  const [verifiedLocs, setVerifiedLocs] = useState([]);
-  useEffect(() => { getPublishedSites().then(setVerifiedLocs).catch(() => setVerifiedLocs([])); }, []);
-  const allLocs = useMemo(() => [...LOCS, ...verifiedLocs], [verifiedLocs]);
-  const locs = useMemo(() => allLocs.filter((l) => slug(l.district) === dSlug), [allLocs, dSlug]);
-  const sel = locs.find((l) => l.id === locId);
-  const [f, setF] = useState(DEF);
-  useEffect(() => setF(DEF), [dSlug]);
-  const shown = useMemo(() => applyFilters(locs, f), [locs, f]); // one list drives markers AND cards
-  const withData = useMemo(() => new Set(allLocs.map((l) => slug(l.district))), [allLocs]);
-  const level = !st ? 0 : dFeat ? 2 : 1;
-  const [layer, setLayer] = useState('street');
-  const [mode, setMode] = useState(level === 2 ? 'sites' : 'coverage');
-  const [toast, setToast] = useState('');
-  const mapRef = useRef(null);
-
-  const bounds = useMemo(() => level === 0 ? INDIA : level === 1 ? (dists ? L.geoJSON(dists).getBounds() : null) : L.geoJSON(dFeat).getBounds(), [level, dists, dFeat]);
-  useEffect(() => { if (locId && mapRef.current) mapRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [locId]);
-  const flash = (m) => { setToast(m); setTimeout(() => setToast(''), 2500); };
-
-  const stateStyle = (f) => ({ color: '#fff', weight: 1, fillColor: STATES.some((s) => s.name === f.properties.st_nm) ? '#16A34A' : '#CBD5CC', fillOpacity: 0.95 });
-  const onState = (f, l) => {
-    const on = STATES.find((s) => s.name === f.properties.st_nm);
-    l.bindTooltip(f.properties.st_nm + (on ? ' · Click to explore' : ' · Coming soon'), { sticky: true });
-    l.on({ mouseover: (e) => e.target.setStyle({ fillColor: on ? '#A3E635' : '#94A39A', weight: 2 }), mouseout: (e) => e.target.setStyle(stateStyle(f)),
-      click: () => (on ? go('explore/' + on.slug) : flash(f.properties.st_nm + ' is coming soon')) });
+export default function ExploreMap({seg}){
+  const {bi,lang,t}=useLanguage();
+  const india=seg[1]!=='uttar-pradesh';
+  const states=useGeo(india?'/geo/india-states.geojson':null);
+  const districts=useGeo(STATES[0].districtsFile);
+  const feature=!india&&districts?.features.find(f=>slug(f.properties.district)===seg[2]);
+  const district=feature?.properties?.district;
+  const sites=!india&&(!!district||seg[2]==='records');
+  const selectedId=district&&seg[3];
+  const habitat=seg[2]==='records'&&Object.hasOwn(habitats,seg[3])?seg[3]:'all';
+  const [f,setF]=useState({...DEF,cat:habitat});
+  const [search,setSearch]=useState('');
+  const [layer,setLayer]=useState('street');
+  const [full,setFull]=useState(false);
+  const [reset,recenter]=useState(0);
+  const [info,setInfo]=useState('');
+  const [filters,setFilters]=useState(false);
+  const {records,loading,failed}=useRecords();
+  const list=useRef(),mapBox=useRef();
+  const districtPath=up+'/'+seg[2];
+  const display=d=>bi(d,names[d]||d);
+  const byName=useMemo(()=>records.reduce((all,l)=>{(all[l.district]??=[]).push(l);return all},Object.create(null)),[records]);
+  const coverage=d=>!byName[d]?0:byName[d].some(l=>verificationFor(l)==='verified')?2:1;
+  const locs=district?(byName[district]||[]):records;
+  const selected=locs.find(l=>l.id===selectedId&&!l.sensitive);
+  const q=search.trim().toLowerCase();
+  const shown=applyFilters(locs,{...f,q});
+  const results=Object.keys(names).filter(d=>(d+' '+names[d]).toLowerCase().includes(q));
+  const title=india?bi('India','भारत'):district?display(district):bi('Uttar Pradesh','उत्तर प्रदेश');
+  const bounds=useMemo(()=>india?INDIA:districts?L.geoJSON(feature||districts).getBounds():null,[india,feature,districts]);
+  useEffect(()=>{
+    setF({...DEF,cat:habitat});setSearch('');setFilters(false);setInfo('');
+    if(list.current)list.current.scrollTop=0;
+    window.scrollTo(0,0);
+  },[seg[1],seg[2],habitat]);
+  useEffect(()=>{
+    if(selectedId)mapBox.current?.scrollIntoView({block:'nearest'});
+  },[selectedId]);
+  useEffect(()=>{
+    if(!full)return;
+    const close=e=>{if(e.key==='Escape')setFull(false)};
+    document.body.style.overflow='hidden';
+    window.addEventListener('keydown',close);
+    return ()=>{document.body.style.overflow='';window.removeEventListener('keydown',close)};
+  },[full]);
+  const style=feature=>{
+    const d=feature.properties.district;
+    const current=d===district;
+    const show=india?feature.properties.st_nm==='Uttar Pradesh':!sites&&(!q||results.includes(d));
+    return {color:current?'#155333':sites?'#598166':'#fff',weight:current?3:1.3,fillColor:india?(show?palette[1]:palette[0]):palette[coverage(d)],fillOpacity:sites?(current ? .1 : .23):show?(layer==='sat' ? .54 : .91):.36};
   };
-  const distStyle = (f) => {
-    const k = slug(f.properties.district), has = withData.has(k), me = k === dSlug;
-    return { color: me ? '#14532D' : '#fff', weight: me ? 3 : 1, fillColor: level === 2 ? '#D5DDD6' : coverageColor[coverage(f.properties.district)], fillOpacity: level === 2 ? (me ? 0.1 : 0.2) : 0.9 };
+  const bind=(feature,path)=>{
+    const d=feature.properties.district,state=feature.properties.st_nm;
+    path.bindTooltip(d?display(d)+' · '+(byName[d]?.length||0)+' '+bi(byName[d]?.length===1?'record':'records','अभिलेख'):state,{sticky:true});
+    path.on({
+      mouseover:()=>path.setStyle({weight:2,color:'#835011'}),
+      mouseout:()=>path.setStyle(style(feature)),
+      click:()=>d?go(up+'/'+slug(d)):state==='Uttar Pradesh'?go(up):setInfo(bi('Only Uttar Pradesh is covered in this pilot.','यह पायलट अभी केवल उत्तर प्रदेश में है।'))
+    });
   };
-  const onDist = (f, l) => {
-    const k = slug(f.properties.district), has = withData.has(k);
-    l.bindTooltip(f.properties.district + (has ? ' · Records available' : ' · No records yet'), { sticky: true });
-    l.on({ mouseover: (e) => e.target.setStyle({ fillColor: has ? '#A3E635' : '#B6C2B8', weight: 2 }), mouseout: (e) => e.target.setStyle(distStyle(f)),
-      click: () => go(`explore/${st.slug}/${k}`) });
-  };
-
-  const crumbs = [{ label: 'India', href: '#/explore' }, st && { label: st.name, href: '#/explore/' + st.slug }, dFeat && { label: dFeat.properties.district }];
-  const districtNames = [...new Set(allLocs.map((l) => l.district))];
-  const coverage = (name) => districtNames.includes(name) ? 'under-review' : 'no-info';
-  const coverageColor = { 'under-review': '#2563EB', contacted: '#EAB308', 'no-info': '#CBD5CC' };
-
-  return <section className="min-h-screen bg-paper pb-16 pt-24">
-    <div className="mx-auto max-w-7xl px-4">
-      <Breadcrumb items={crumbs} />
-      {(level === 1 || level === 2) && <button onClick={() => go(level === 2 ? 'explore/' + st.slug : 'explore')} className="mb-3 inline-flex items-center gap-1 rounded-full border border-forest/20 bg-white px-3 py-1.5 text-sm font-semibold text-forest shadow-sm hover:bg-lime/20">
-        ← {level === 2 ? 'Back to Uttar Pradesh map' : 'Back to India map'}
-      </button>}
-      <h1 className="mb-1 font-display text-3xl font-bold text-forest">{level === 0 ? 'Explore India' : level === 1 ? st.name : dFeat.properties.district}</h1>
-      <p className="mb-4 text-sm text-ink/70">{level === 0 ? 'Select Uttar Pradesh to begin. Other states are coming soon.' : level === 1 ? 'Green districts have plantation records. Select any district to zoom in.' : 'Each tree marks a district-level zone record at an approximate position. Exact site markers will replace it once verified.'}</p>
-      <MapSearch />
-      <div ref={mapRef} className="relative h-[72vh] min-h-[480px] scroll-mt-20 overflow-hidden rounded-3xl shadow-xl ring-1 ring-forest/10">
-        <MapContainer bounds={INDIA} className="h-full w-full" style={{ background: '#E6F0E8' }} zoomSnap={0.25} minZoom={4}>
-          <TileLayer key={layer} {...LAYERS[layer]} />
-          {level === 0 && states && <GeoJSON key="states" data={states} style={stateStyle} onEachFeature={onState} />}
-          {level > 0 && dists && <GeoJSON key={'d' + level + dSlug} data={dists} style={distStyle} onEachFeature={onDist} />}
-          {level === 2 && mode === 'sites' && locs.filter((l) => l.lat != null && (shown.includes(l) || l.id === locId)).map((l) => <TreeMarker key={l.id} loc={l} selected={l.id === locId} onClick={() => go(`explore/${st.slug}/${dSlug}/${l.id}`)} />)}
-          <Fit bounds={bounds} point={sel && exact(sel) ? [sel.lat, sel.lng] : null} />
-        </MapContainer>
-        <div className="absolute left-3 top-3 z-[1000] flex flex-wrap gap-1 rounded-xl bg-white/95 p-1 text-xs font-medium shadow">
-          <button onClick={() => setMode('coverage')} className={`rounded-lg px-3 py-2 ${mode === 'coverage' ? 'bg-forest text-white' : 'text-forest'}`}>District coverage</button>
-          <button onClick={() => setMode('sites')} className={`rounded-lg px-3 py-2 ${mode === 'sites' ? 'bg-forest text-white' : 'text-forest'}`}>Plantation sites</button>
-          <button aria-label="Toggle full-screen map" onClick={() => mapRef.current?.requestFullscreen?.()} className="rounded-lg px-3 py-2 text-forest hover:bg-forest/10">Full screen</button>
+  const legend=sites?Object.entries(PERMISSION).map(([k,v])=>[v.color,labelFor(PERMISSION,k,bi)]):
+    india?[[palette[1],bi('Pilot state','पायलट राज्य')]]: [
+    [palette[1],bi('Planning records','योजना अभिलेख')],[palette[0],bi('No records','कोई अभिलेख नहीं')],
+    ...(records.some(l=>verificationFor(l)==='verified')?[[palette[2],bi('Verified records','सत्यापित अभिलेख')]]:[])];
+  const resetFilters=()=>{setF(DEF);setSearch('');if(habitat!=='all')go(up+'/records')};
+  const back=district?up:sites?up:'explore';
+  const backLabel=back===up?bi('Back to Uttar Pradesh map','उत्तर प्रदेश मानचित्र पर वापस'):bi('Back to India map','भारत के मानचित्र पर वापस');
+  const matches=sites?shown.length:results.length;
+  const fullscreen=full?bi('Exit full screen','पूर्ण स्क्रीन से बाहर'):bi('Full screen','पूर्ण स्क्रीन');
+  return <section className={'atlas wrap'+(full?' expanded':'')}>
+    <div className="between map-title"><div>
+      <nav aria-label={bi('Map path','मानचित्र पथ')}><Link to="explore">{bi('India','भारत')}</Link>{!india&&<><ChevronRight size={14}/><Link to={up}>{bi('Uttar Pradesh','उत्तर प्रदेश')}</Link></>}{district&&<><ChevronRight size={14}/>{title}</>}</nav>
+      <h1>{title}</h1></div>
+      {!india&&<Link className="btn secondary" to={back} icon={ChevronLeft}>{backLabel}</Link>}
+    </div>
+    <div className="atlas-grid">
+      <div className="map-search">
+        <div className="segmented">
+          <Link to={up} aria-current={!sites&&!india?'page':undefined} icon={Layers}>{bi('Districts','ज़िले')}</Link>
+          <Link to={up+'/records'} aria-current={sites?'page':undefined} icon={MapPinned}>{bi('Site records','स्थान अभिलेख')}</Link>
         </div>
-        <div className="pointer-events-none absolute left-3 top-16 z-[1000] max-w-xs rounded-lg bg-white/90 px-3 py-2 text-xs text-ink/70 shadow">{mode === 'coverage' ? 'District colour shows information availability only; it never means planting permission.' : 'Markers represent proposed records. Exact Google Maps navigation appears only for exact verified coordinates.'}</div>
-        {level === 2 && <div className="absolute bottom-6 right-3 z-[1000] flex overflow-hidden rounded-lg bg-white text-xs font-medium shadow max-md:hidden">
-          {[['street', 'Map'], ['sat', 'Satellite']].map(([k, l]) => <button key={k} onClick={() => setLayer(k)} className={`px-3 py-2 ${layer === k ? 'bg-forest text-white' : 'text-forest'}`}>{l}</button>)}</div>}
-        {level === 1 && mode === 'coverage' && <div className="absolute bottom-6 left-3 z-[1000] rounded-xl bg-white/95 p-3 text-xs shadow backdrop-blur"><p className="mb-1 font-semibold text-forest">Coverage legend</p><p className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-blue-600" />Records under review</p><p className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-yellow-500" />Authorities contacted</p><p className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-slate-300" />No information available</p></div>}
-        {level === 2 && mode === 'sites' && <div className="absolute bottom-6 left-3 z-[1000] rounded-xl bg-white/90 p-3 text-xs shadow backdrop-blur">
-          {Object.values(STATUS).map((s) => <p key={s.label} className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />{s.label}</p>)}</div>}
-        {toast && <div role="status" className="absolute left-1/2 top-14 z-[1000] -translate-x-1/2 rounded-full bg-forest px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
-          {((level === 0 && !states) || (level > 0 && !dists)) && <div className="absolute inset-0 z-[900] grid place-items-center bg-paper/60"><p className="rounded-xl bg-white px-4 py-3 text-sm text-ink shadow">Loading map data…</p></div>}
-        {sel && <LocationPopup loc={sel} onClose={() => go(`explore/${st.slug}/${dSlug}`)} />}
+        <form onSubmit={e=>{e.preventDefault();if(matches)go(sites?mapPath(shown[0]):up+'/'+slug(results[0]))}}>
+          <label className="search"><Search size={18}/><input type="search" value={search} onChange={e=>{setSearch(e.target.value);if(selectedId)go(districtPath)}} placeholder={sites?bi('District, locality or site','ज़िला, इलाका या स्थान'):bi('Find a district · ज़िला खोजें','ज़िला खोजें · Find a district')} aria-label={bi('Search map','मानचित्र खोजें')}/></label>
+        </form>
+        <div className="between list-summary"><span role="status">{matches} {sites?bi(matches===1?'record':'records','अभिलेख'):bi(matches===1?'district':'districts',matches===1?'ज़िला':'ज़िले')}</span>
+          {sites&&<button aria-expanded={filters} onClick={()=>setFilters(!filters)}><ListFilter size={16}/>{bi('Filters','फ़िल्टर')}</button>}</div>
+        {sites&&f.cat!=='all'&&<button className="text-link" onClick={resetFilters}>{habitats[f.cat]?bi(...habitats[f.cat]):f.cat} ×</button>}
+        {filters&&sites&&<SearchFilter locs={locs} shown={shown} f={f} setF={newF=>{setF(newF);if(selectedId)go(districtPath)}}/>}
       </div>
-
-      {level === 1 && <div className="mt-5 flex flex-wrap items-center gap-2 text-sm"><span className="text-ink/60">Districts with records:</span>
-        {districtNames.map((n) => <RouteLink key={n} href={`#/explore/${st.slug}/${slug(n)}`} className="rounded-full bg-lime/30 px-3 py-1 font-medium text-forest hover:bg-lime/60">{n}</RouteLink>)}</div>}
-
-      {level === 2 && <div className="mt-12">
-        <h2 className="font-display text-2xl font-bold text-forest">Plantation locations in {dFeat.properties.district}</h2>
-        <SearchFilter locs={locs} f={f} setF={setF} shown={shown} />
-        {shown.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map((l) => <LocationCard key={l.id} loc={l} />)}</div>
-          : <p className="rounded-2xl bg-white p-8 text-center text-ink/70 ring-1 ring-forest/10">{locs.length ? 'No locations match these filters.' : 'No plantation records for this district yet.'} <RouteLink className="font-medium text-leaf underline" href={'#/explore/' + st.slug}>Back to {st.name}</RouteLink></p>}
-      </div>}
-    </div></section>;
+      <div className="district-list" ref={list}>
+        {!matches&&<div className="no-results"><p>{bi('No matching records here.','यहाँ कोई मिलान नहीं है।')}</p><button className="text-link" onClick={resetFilters}>{bi('Clear search and filters','खोज और फ़िल्टर हटाएँ')}</button></div>}
+        {sites?shown.map(l=><LocationCard key={l.id} loc={l}/>):results.map(d=><Link key={d} to={up+'/'+slug(d)} className="district-row">
+          <i style={{background:palette[coverage(d)]}}/><span>{display(d)} <small>{bi(names[d],d)}</small></span><ChevronRight size={16}/>
+        </Link>)}
+        {sites&&<Link className="text-link suggest-link" to={'suggest/'+(district?slug(district):'')} icon={MapPinPlus}>{t('suggest')}</Link>}
+      </div>
+      <div className="map-pane" ref={mapBox}>
+        <div className="map-canvas">
+          <MapContainer bounds={bounds||INDIA} zoomSnap={.25} minZoom={2} zoomControl={false} className="map-view">
+            <ZoomControl position="bottomright"/>
+            <TileLayer key={layer} {...layers[layer]}/>
+            {(india?states:districts)&&<GeoJSON key={[india,sites,district,records.length,lang,layer,sites?'':q].join('-')} data={india?states:districts} style={style} onEachFeature={bind}/>}
+            {sites&&shown.filter(l=>validPoint(l)&&!l.sensitive).map(l=><TreeMarker key={l.id} loc={l} selected={l===selected} onClick={()=>go(mapPath(l))}/>)}
+            <Fit bounds={bounds} point={selected&&exact(selected)?[selected.lat,selected.lng]:null} reset={reset}/>
+          </MapContainer>
+          <div className="map-layers">{[['street',bi('Map','नक्शा')],['sat',bi('Satellite','उपग्रह')]].map(([id,text])=><button key={id} aria-pressed={layer===id} onClick={()=>setLayer(id)}>{text}</button>)}</div>
+          <div className="map-buttons">
+            <button title={fullscreen} aria-label={fullscreen} onClick={()=>setFull(!full)}>{full?<Minimize/>:<Maximize/>}</button>
+            <button title={bi('Recenter','पुनः केंद्रित करें')} aria-label={bi('Recenter','पुनः केंद्रित करें')} onClick={()=>recenter(n=>n+1)}><LocateFixed/></button>
+          </div>
+          {info&&<button className="map-toast" onClick={()=>setInfo('')}>{info} ×</button>}
+          {selected&&<LocationPopup loc={selected} onClose={()=>go(districtPath)}/>}
+        </div>
+        <div className="legend">{legend.map(([color,label])=><span key={color}><i style={{background:color}}/>{label}</span>)}</div>
+      </div>
+    </div>
+    <div className="map-note"><Info size={17}/><p>{india?bi('Choose Uttar Pradesh or search for a district to start.','उत्तर प्रदेश चुनें या ज़िला खोजें।'):sites?bi('Tree colours show permission. District references are approximate. Confirm the exact plot and access before visiting.','पेड़ के रंग अनुमति दिखाते हैं। ज़िले के संदर्भ अनुमानित हैं। जाने से पहले सही स्थान और पहुँच की पुष्टि करें।'):bi('District colours show record availability only. Always check permission for the specific plot.','रंग केवल अभिलेखों की उपलब्धता दिखाते हैं। भूखंड के लिए अनुमति की पुष्टि ज़रूर करें।')} {loading&&bi('Checking published sites…','प्रकाशित स्थान खोज रहे हैं…')}{failed&&bi('Live records unavailable. Showing the saved guide.','लाइव अभिलेख अनुपलब्ध हैं। सहेजी गई जानकारी दिखाई जा रही है।')}</p></div>
+  </section>;
 }

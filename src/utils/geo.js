@@ -24,11 +24,12 @@ export const ACTIVITY = {
   'in-progress': { label: 'In progress', color: '#2563EB', cls: 'bg-blue-100 text-blue-800' },
   completed: { label: 'Completed', color: '#14532D', cls: 'bg-emerald-900 text-white' },
 };
-export const exact = (l) => l.lat != null && l.precision !== 'district';
+export const validPoint = l => Number.isFinite(l.lat) && Number.isFinite(l.lng) && l.lat>=6 && l.lat<=38 && l.lng>=68 && l.lng<=98;
+export const exact = l => validPoint(l) && l.precision==='exact' && verificationFor(l)==='verified' && !l.sensitive;
 export const mapsView = (l) => exact(l) ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}` : null;
 export const directions = (l) => exact(l) ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}` : null;
-export const verificationFor = (l) => l.verificationStatus || (l.status === 'verified' ? 'verified' : 'under-review');
-export const permissionFor = (l) => l.permissionStatus || 'unverified';
-export const activityFor = (l) => l.activityStatus || l.status || 'proposed';
+export const verificationFor = l => ({officially_verified:'verified', under_verification:'under-review', community_submitted:'community'}[l.verificationStatus] || (VERIFICATION[l.verificationStatus]?l.verificationStatus:l.status==='verified'?'verified':'unverified'));
+export const permissionFor = l => l.permissionStatus==='prior_permission_required'?'prior-permission':PERMISSION[l.permissionStatus]?l.permissionStatus:'unverified';
+export const activityFor = l => l.activityStatus==='in_progress'?'in-progress':ACTIVITY[l.activityStatus]?l.activityStatus:ACTIVITY[l.status]?l.status:'proposed';
 export const fieldOrAwaiting = (value) => value || 'Information awaiting verification.';
 export const mapPath = (l) => `explore/${l.state || 'uttar-pradesh'}/${slug(l.district)}/${l.id}`;

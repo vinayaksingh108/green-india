@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Send, MessageCircle, Map } from 'lucide-react';
+import { Head, Link, Plant, up } from '../components/Guide';
+import { slug } from '../utils/geo';
+import { useEffect, useState } from 'react';
 import SPECIES from '../data/species.json';
 import LOCS from '../data/plantationLocations.json';
-import UP_DISTRICTS from '../data/up-districts.json';
+import UP_DISTRICTS from '../data/districtNames.json';
 import { useLanguage } from '../hooks/useLanguage.jsx';
 import { getPublishedSites } from '../lib/supabase';
 
@@ -16,7 +19,7 @@ const EXAMPLES = [
   'How do I get directions to an exact site?',
 ];
 
-const DISTRICTS = [...new Set(UP_DISTRICTS.features.map((f) => f.properties.district))].sort();
+const DISTRICTS = Object.keys(UP_DISTRICTS).sort((a,b)=>b.length-a.length);
 const norm = (value) => String(value || '').toLocaleLowerCase('en-IN').replace(/[?!.,;:()[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (q, words) => words.some((word) => q.includes(word));
 const unique = (items) => [...new Set(items.filter(Boolean))];
@@ -26,7 +29,7 @@ function reply(text, sources = []) {
 }
 
 function findDistrict(q) {
-  return DISTRICTS.find((district) => q.includes(norm(district)));
+  return DISTRICTS.find((district) => q.includes(norm(district)) || q.includes(norm(UP_DISTRICTS[district])));
 }
 
 function findSpecies(q) {
@@ -73,11 +76,11 @@ function recommendation(q, district, hi) {
 function answerQuestion(question, sites, lang) {
   const raw = question.trim();
   const q = norm(raw);
-  const hi = lang === 'hi';
+  const hi = lang === 'hi'||/[\u0900-\u097F]/.test(raw);
   const district = findDistrict(q);
   if (!raw) return reply(hi ? 'अपना प्रश्न लिखें।' : 'Write a question to begin.');
 
-  if (has(q, ['hello', 'hi ', 'hey', 'namaste', 'नमस्ते', 'help', 'what can you do', 'क्या कर सकते'])) {
+  if (has(q, ['hello', 'hey', 'namaste', 'नमस्ते', 'help', 'what can you do', 'क्या कर सकते'])) {
     return reply(hi ? 'मैं Green India के map records, permissions, barren land, forest, riverside, parks, tree species, nurseries, verification, events, Google Maps navigation और tree monitoring पर मदद कर सकता हूँ।' : 'I can help with Green India map records, permissions, barren land, forests, riversides, parks, tree species, nurseries, events, verification, Google Maps navigation and tree monitoring. Ask a specific question and I will separate ecological guidance from legal permission.');
   }
 
@@ -119,11 +122,11 @@ function answerQuestion(question, sites, lang) {
   }
 
   if (has(q, ['suggest', 'submit', 'report location', 'citizen', 'ngo', 'volunteer', 'सरकार को भेज', 'स्थान सुझ', 'एनजीओ'])) {
-    return reply(hi ? 'आप Suggest a Location page से coordinates, land ownership, photographs और description भेज सकते हैं। Submission पहले moderation queue में जाती है: Submitted → Under Review → Authority Verification → Approved या Rejected। Suggestion plantation की अनुमति नहीं है।' : 'Use Suggest a Location to submit coordinates, land ownership, photographs and a description. Submissions enter moderation: Submitted → Under Review → Authority Verification → Approved or Rejected. A suggestion does not authorize planting.', ['Green India moderation workflow']);
+    return reply(hi ? 'आप Suggest a Location page से coordinates, land ownership और description भेज सकते हैं। Submission पहले moderation queue में जाती है: Submitted → Under Review → Authority Verification → Approved या Rejected। Suggestion plantation की अनुमति नहीं है।' : 'Use Suggest a Location to submit coordinates, land ownership, photographs and a description. Submissions enter moderation: Submitted → Under Review → Authority Verification → Approved or Rejected. A suggestion does not authorize planting.', ['Green India moderation workflow']);
   }
 
   if (has(q, ['monitor', 'survival', 'adopt', 'water reminder', 'maintenance log', 'report a planted tree', 'report planted tree', 'tree planted', 'plantation report', 'पेड़ की देखभाल', 'पेड़ लगाया'])) {
-    return reply(hi ? 'Monitoring page पर authorized site के planted tree की date, species, condition और evidence report की जा सकती है। Reported, verified और surviving trees अलग रखे जाते हैं; submission अपने आप verified survival नहीं बनती।' : 'The Monitoring page accepts plantation date, species, condition and evidence for an authorized site. Reported, verified and surviving trees are kept separate; a submission does not automatically become verified survival.', ['Green India monitoring workflow']);
+    return reply(hi ? 'Monitoring page पर authorized site के planted tree की date और condition report की जा सकती है। Reported, verified और surviving trees अलग रखे जाते हैं; submission अपने आप verified survival नहीं बनती।' : 'The Monitoring page accepts plantation date and condition notes for an authorized site. Reported, verified and surviving trees are kept separate; a submission does not automatically become verified survival.', ['Green India monitoring workflow']);
   }
 
   if (has(q, ['google maps', 'directions', 'navigate', 'latitude', 'longitude', 'coordinates', 'गूगल मैप', 'दिशा'])) {
@@ -141,17 +144,17 @@ function answerQuestion(question, sites, lang) {
   const species = findSpecies(q);
   if (species) return reply(speciesProfile(species, hi), [species.source]);
 
-  if (has(q, ['which tree', 'what tree', 'suitable', 'recommend', 'species', 'plant in', 'grow in', 'best tree', 'कौन सा पेड़', 'उपयुक्त', 'वृक्ष'])) {
+  if (!has(q,['where','कहाँ','कहां']) && has(q, ['which tree', 'what tree', 'suitable', 'recommend', 'species', 'plant in', 'grow in', 'best tree', 'कौन से पेड़','कौन सा पेड़', 'उपयुक्त', 'वृक्ष'])) {
     return recommendation(q, district, hi);
   }
 
   if (district || has(q, ['where can i plant', 'where to plant', 'plantation site', 'location', 'district', 'कहां लग', 'स्थान'])) {
     const records = district ? LOCS.filter((location) => norm(location.district) === norm(district)) : [];
-    const verified = district ? sites.filter((site) => norm(site.district) === norm(district)) : sites;
+    const verified = district ? (sites||[]).filter((site) => norm(site.district) === norm(district)) : sites;
     if (district) {
-      const recordText = records.length ? (hi ? `${district} में ${records.length} proposed district-level record(s) हैं; ये approximate planning references हैं, approved plots नहीं।` : `${district} has ${records.length} proposed district-level record(s); these are approximate planning references, not approved plots.`) : (hi ? `${district} के लिए अभी कोई public planning record नहीं मिला।` : `No public planning record is currently available for ${district}.`);
-      const verifiedText = verified.length ? `Verified exact/public sites: ${verified.length}.` : (hi ? 'इस district में verified public site अभी प्रकाशित नहीं है।' : 'No verified public site is currently published for this district.');
-      return reply(`${recordText} ${verifiedText} ${hi ? 'Map पर district खोलें और responsible authority से permission की पुष्टि करें।' : 'Open the district on the map and confirm permission with the responsible authority.'}`, unique([...records.map((record) => record.source), 'Green India verification policy']));
+      const recordText = records.length ? (hi ? `${UP_DISTRICTS[district]} में ${records.length} ज़िला संदर्भ हैं। भूखंड की पुष्टि शेष है।` : `${district} has ${records.length} district-level planning ${records.length===1?'record':'records'}. Exact plots and access still need confirmation.`) : (hi ? `${district} के लिए अभी कोई public planning record नहीं मिला।` : `No public planning record is currently available for ${district}.`);
+      const verifiedText = !sites ? (hi?'प्रकाशित अभिलेख की पुष्टि नहीं हुई।':'Published records could not be checked.') : verified.length ? `Published verified records: ${verified.length}.` : (hi ? 'इस ज़िले में अभी कोई सत्यापित स्थान प्रकाशित नहीं है।' : 'No verified public site is currently published for this district.');
+      return reply(`${recordText} ${verifiedText} ${hi ? 'मानचित्र पर ज़िला खोलें और संबंधित अधिकारी से अनुमति की पुष्टि करें।' : 'Open the district on the map and confirm permission with the responsible authority.'}`, unique([...records.map((record) => record.source), 'Green India verification policy']));
     }
     return reply(hi ? 'कृपया district, village, ward या site name बताएं। मैं public records और उनकी verification/permission limits अलग करके बताऊंगा।' : 'Please provide a district, village, ward or site name. I will separate public records from their verification and permission limits.');
   }
@@ -161,29 +164,39 @@ function answerQuestion(question, sites, lang) {
   return reply(hi ? 'मैं इस विषय को Green India के plantation context में समझ सकता हूँ, लेकिन इस exact प्रश्न का verified record नहीं मिला। आप district/location, permission, barren land, forest, riverside, park, tree species, nursery, event, verification, map navigation या monitoring के बारे में पूछ सकते हैं।' : 'I can help with this in the Green India plantation context, but I do not have a verified record for that exact question. Ask about a district or location, permission, barren land, forest, riverside, parks, tree species, nurseries, events, verification, map navigation or monitoring.');
 }
 
-export default function Assistant() {
-  const { lang } = useLanguage();
-  const [question, setQuestion] = useState('');
-  const [messages, setMessages] = useState([]);
-  const [sites, setSites] = useState([]);
-  const [loadingSites, setLoadingSites] = useState(true);
-  useEffect(() => { getPublishedSites().then(setSites).catch(() => setSites([])).finally(() => setLoadingSites(false)); }, []);
-  const ask = (text = question) => {
-    if (!text.trim()) return;
-    setMessages((messagesBefore) => [...messagesBefore, { q: text, a: answerQuestion(text, sites, lang) }]);
+export default function Assistant(){
+  const {lang,bi,t}=useLanguage();
+  const [question,setQuestion]=useState('');
+  const [messages,setMessages]=useState([]);
+  const [sites,setSites]=useState(undefined);
+  useEffect(()=>{getPublishedSites().then(setSites).catch(()=>setSites(null))},[]);
+  const ask=text=>{
+    const q=text.trim();
+    if(!q)return;
+    setMessages(old=>[{q,d:findDistrict(norm(q)),...answerQuestion(q,sites,lang)},...old]);
     setQuestion('');
   };
-  const status = useMemo(() => loadingSites ? 'Loading verified records…' : `${sites.length} verified site record${sites.length === 1 ? '' : 's'} loaded`, [loadingSites, sites.length]);
-  return <section className="min-h-screen bg-paper pb-20 pt-28"><div className="mx-auto max-w-4xl px-4">
-    <p className="text-sm font-semibold uppercase tracking-wide text-leaf">Green India knowledge assistant</p>
-    <h1 className="mt-2 font-display text-4xl font-bold text-forest">{lang === 'hi' ? 'Green India सहायक' : 'Green India Assistant'}</h1>
-    <p className="mt-3 max-w-3xl text-ink/70">{lang === 'hi' ? 'Locations, permissions, species, land types, verification और monitoring पर प्रश्न पूछें।' : 'Ask about locations, permissions, species, land types, verification and monitoring. Answers use the platform records and tree library, and never grant permission.'}</p>
-    <div className="mt-5 flex flex-wrap gap-2 text-xs text-ink/60"><span className="rounded-full bg-white px-3 py-1 ring-1 ring-forest/10">{status}</span><span className="rounded-full bg-white px-3 py-1 ring-1 ring-forest/10">Rule-based verified fallback · no fabricated approvals</span></div>
-    <div className="mt-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-forest/10">
-      {messages.length === 0 && <div><p className="text-sm font-semibold text-forest">Try a question</p><div className="mt-3 flex flex-wrap gap-2">{EXAMPLES.map((example) => <button key={example} onClick={() => ask(example)} className="rounded-full border border-forest/15 px-3 py-2 text-left text-sm text-forest hover:bg-lime/20">{example}</button>)}</div></div>}
-      <div className="space-y-4">{messages.map((message, index) => <div key={`${message.q}-${index}`}><p className="text-sm font-semibold text-leaf">You: {message.q}</p><p className="mt-1 whitespace-pre-line rounded-xl bg-paper p-4 text-sm leading-6 text-ink">{message.a.text}</p>{message.a.sources.length > 0 && <p className="mt-1 text-xs text-ink/50">Sources: {message.a.sources.join(' · ')}</p>}</div>)}</div>
-      <form onSubmit={(event) => { event.preventDefault(); ask(); }} className="mt-6 flex gap-2"><input value={question} onChange={(event) => setQuestion(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-forest/20 px-4 py-3 text-sm" placeholder={lang === 'hi' ? 'अपना प्रश्न लिखें…' : 'Ask any Green India question…'} /><button className="rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-leaf">Ask</button></form>
+  const examples=bi(EXAMPLES,['अयोध्या में कहाँ पेड़ लगा सकते हैं?','सरकारी भूमि पर अनुमति कैसे लें?','लखनऊ में कम पानी के लिए कौन से पेड़ उपयुक्त हैं?','नदी के पास क्या लगाएँ?','अभिलेख कैसे सत्यापित होते हैं?','पेड़ लगाया है, रिपोर्ट कैसे करूँ?','पौधशाला कहाँ है?','Google Maps पर दिशा कैसे देखें?']);
+  return <section className="wrap page ask">
+    <Plant id="peepal"/>
+    <Head label={bi('Field guide · Q&A','क्षेत्र मार्गदर्शिका · प्रश्न उत्तर')} title={bi('Green India Assistant','ग्रीन इंडिया सहायक')}>
+      {bi('Ask in Hindi or English. This guide searches our records and uses rules to explain planting conditions, trees and permissions.','हिन्दी या अंग्रेज़ी में पूछें। यह सहायक अभिलेखों और तय नियमों से वृक्षों, अनुमति और रोपण की जानकारी देता है।')}
+    </Head>
+    <form className="ask-box" onSubmit={e=>{e.preventDefault();ask(question)}}>
+      <MessageCircle size={22}/><input aria-label={bi('Your question','आपका प्रश्न')} placeholder={bi('What would you like to know?','आप क्या जानना चाहेंगे?')} maxLength={750} value={question} onChange={e=>setQuestion(e.target.value)}/>
+      <button className="btn primary"><Send size={17}/>{bi('Ask','पूछें')}</button>
+    </form>
+    {sites===null&&<p className="notice">{bi('Published sites unavailable. Local guide only.','प्रकाशित स्थल अनुपलब्ध हैं। केवल स्थानीय मार्गदर्शिका।')}</p>}
+    <div className="answers" aria-live="polite">
+      {messages.map((message,i)=><article className="panel prose" key={messages.length-i}>
+        <h2>{message.q}</h2><p>{message.text}</p>
+        {!!message.sources.length&&<p className="hint">{bi('Sources','स्रोत')} · {message.sources.join(' · ')}</p>}
+        <div className="buttons">{message.d&&<Link className="text-link" icon={Map} to={up+'/'+slug(message.d)}>{bi(message.d,UP_DISTRICTS[message.d])}</Link>}
+          <Link to="recommend" className="text-link">{t('recommend')}</Link><Link to="transparency" className="text-link">{t('transparency')}</Link></div>
+      </article>)}
     </div>
-    <p className="mt-4 text-xs text-ink/60">{lang === 'hi' ? 'स्रोत और limits हर उत्तर के साथ दिखाए जाते हैं। Ecological suitability को legal authorization न समझें।' : 'Sources and limitations are shown with each answer. Ecological suitability is not legal authorization.'}</p>
-  </div></section>;
+    <div className="between found"><h3>{bi('Try a question','ये प्रश्न पूछें')}</h3>
+      {!!messages.length&&<button className="text-link" onClick={()=>setMessages([])}>{bi('Clear answers','उत्तर हटाएँ')}</button>}</div>
+    <div className="examples">{examples.map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}</div>
+  </section>;
 }

@@ -1,27 +1,31 @@
-import { motion } from 'framer-motion';
 import LOCS from '../data/plantationLocations.json';
-import STATES from '../data/states.json';
 import INIT from '../data/initiatives.json';
-import { ACTIVITY, activityFor, fmt } from '../utils/geo';
-const Bar = ({ label, value, max, color = '#16A34A', suffix = '' }) => <div className="text-sm">
-  <div className="mb-1 flex justify-between"><span>{label}</span><span className="font-medium">{fmt(value)}{suffix}</span></div>
-  <div className="h-2.5 overflow-hidden rounded-full bg-forest/10"><motion.div initial={{ width: 0 }} whileInView={{ width: `${(value / max) * 100}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} /></div></div>;
-export default function ImpactDashboard() {
-  const area = LOCS.reduce((a, l) => a + l.areaHa, 0);
-  const planted = INIT.filter((i) => i.label === 'Planted').reduce((a, i) => a + i.trees, 0), target = 350000000;
-  const byDist = Object.entries(LOCS.reduce((m, l) => ({ ...m, [l.district]: (m[l.district] || 0) + l.areaHa }), {}));
-  const cards = [['States covered', STATES.length], ['Districts in planning layer', byDist.length], ['Records identified', LOCS.length], ['Area in records (ha)', fmt(area)], ['Actual trees planted', fmt(planted)], ['Completed initiatives', INIT.filter((i) => i.status === 'completed').length]];
-  return <section className="min-h-screen bg-paper pb-20 pt-28"><div className="mx-auto max-w-7xl px-4">
-    <h1 className="font-display text-4xl font-bold text-forest">Impact Dashboard</h1>
-    <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Areas are planning envelopes, not approved plots or trees planted. Confirm land status, ecological constraints, capacity and permissions before field use.</p>
-    <div className="my-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">{cards.map(([k, v]) => <div key={k} className="rounded-2xl bg-white p-4 ring-1 ring-forest/10"><p className="font-display text-3xl font-bold text-leaf">{v}</p><p className="text-xs text-ink/70">{k}</p></div>)}</div>
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-forest/10"><h2 className="font-display text-lg font-semibold text-forest">Locations by plantation activity</h2>
-        {Object.entries(ACTIVITY).map(([k, s]) => <Bar key={k} label={s.label} value={LOCS.filter((l) => activityFor(l) === k).length} max={LOCS.length} color={s.color} />)}</div>
-      <div className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-forest/10"><h2 className="font-display text-lg font-semibold text-forest">Planning area by district (ha)</h2>
-        {byDist.map(([d, v]) => <Bar key={d} label={d} value={v} max={Math.max(...byDist.map((x) => x[1]))} />)}</div>
-      <div className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-forest/10"><h2 className="font-display text-lg font-semibold text-forest">Planted vs. target (Mahayagya 2026)</h2>
-        <Bar label="Saplings planted, 12 Jul 2026" value={planted} max={planted} color="#14532D" /><Bar label="Statewide target" value={target} max={planted} color="#A3E635" />
-        <p className="text-xs text-ink/60">Single-day count reported by the UP government.</p></div>
-    </div></div></section>;
+import names from '../data/districtNames.json';
+import {fmt,slug} from '../utils/geo';
+import {Head,Link,Metrics,up} from '../components/Guide';
+import {useLanguage} from '../hooks/useLanguage';
+export default function ImpactDashboard(){
+  const {t,bi}=useLanguage();
+  const groups=Object.entries(LOCS.reduce((g,l)=>({...g,[l.district]:(g[l.district]||0)+l.areaHa}),{})).sort((a,b)=>b[1]-a[1]);
+  const statewide=INIT.find(i=>i.label==='Planted');
+  return <section className="wrap page">
+    <Head title={t('dashboard')} label={bi('Uttar Pradesh','उत्तर प्रदेश')}>{bi('What the planning guide covers and what regional programmes reported.','योजना मार्गदर्शिका का दायरा और क्षेत्रीय कार्यक्रमों की रिपोर्ट।')}</Head>
+    <div className="panel soft"><Metrics total={Object.keys(names).length}/></div>
+    <div className="split team">
+      <div className="panel prose"><h2>{bi('Planning area by district','ज़िलेवार योजना क्षेत्र')}</h2>
+        <p>{groups.length} {bi('districts with records','अभिलेख वाले ज़िले')} · {fmt(groups.reduce((sum,[,area])=>sum+area,0))} ha</p>
+        <p className="hint">{bi('Reported areas may overlap. These figures do not measure approved or planted land.','क्षेत्रों में दोहराव संभव है। ये स्वीकृत या रोपित भूमि के आँकड़े नहीं हैं।')}</p>
+        {groups.map(([d,area])=><Link key={d} className="area" to={up+'/'+slug(d)}><span className="between">{bi(d,names[d])}<b>{fmt(area)} ha</b></span><span style={{width:area/groups[0][1]*100+'%'}}/></Link>)}
+      </div>
+      <div className="stack">
+        <img src="/art/forest.webp" className="round" width="720" height="480" alt=""/>
+        {statewide&&<div className="panel prose">
+          <h3>{statewide.title}</h3><p>{statewide.date} · {bi('Regional archive','क्षेत्रीय संग्रह')}</p>
+          <dl className="facts"><div><dt>{bi('Target','लक्ष्य')}</dt><dd>{fmt(350000000)}</dd></div>
+            <div><dt>{bi('Reported planted','रिपोर्ट में रोपित')}</dt><dd>{fmt(statewide.trees)}</dd></div>
+          </dl><p className="hint">{bi('The state drive figures are separate from Green India activity and do not track tree survival.','राज्य कार्यक्रम के आँकड़े ग्रीन इंडिया की गतिविधियों से अलग हैं। इनसे पेड़ों के जीवित रहने की पुष्टि नहीं होती।')}</p>
+          <Link to="initiatives" className="text-link">{t('initiatives')}</Link></div>}
+      </div>
+    </div>
+  </section>;
 }

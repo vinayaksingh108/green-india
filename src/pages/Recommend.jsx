@@ -1,11 +1,37 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import SPECIES from '../data/species.json';
-import { useLanguage } from '../hooks/useLanguage.jsx';
-export default function Recommend() {
-  const { lang } = useLanguage();
-  const [v, setV] = useState({ water: 'low', purpose: 'shade', soil: 'alluvial', space: 'medium', infrastructure: 'open', maintenance: 'medium' });
-  const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
-  const matches = useMemo(() => SPECIES.map((s) => ({ s, score: (s.water === v.water ? 2 : 0) + (s.soil.includes(v.soil) || v.soil === 'alluvial' ? 1 : 0) + (s.purpose.includes(v.purpose) ? 2 : 0) + (v.space === 'small' && s.height.includes('20') ? -2 : 0) + (v.infrastructure === 'near-road' && s.roots.includes('extensive') ? -2 : 0) })).sort((a, b) => b.score - a.score).slice(0, 4), [v]);
-  const field = (label, key, options) => <label className="grid gap-1 text-sm font-medium text-ink">{label}<select value={v[key]} onChange={set(key)} className="rounded-lg border border-forest/20 bg-white px-3 py-2 font-normal">{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>;
-  return <section className="min-h-screen bg-paper pb-20 pt-28"><div className="mx-auto max-w-6xl px-4"><p className="text-sm font-semibold uppercase tracking-wide text-leaf">Decision support</p><h1 className="mt-2 font-display text-4xl font-bold text-forest">{lang === 'hi' ? 'उपयुक्त वृक्ष खोजें' : 'Find Suitable Trees'}</h1><p className="mt-3 max-w-3xl text-ink/70">This rule-based shortlist compares ecological fit from the library. It does not grant permission or replace a site survey.</p><div className="mt-8 grid gap-8 lg:grid-cols-3"><div className="grid content-start gap-4 rounded-2xl bg-white p-6 ring-1 ring-forest/10">{field('Water availability', 'water', [['low', 'Low'], ['medium', 'Medium']])}{field('Plantation purpose', 'purpose', [['shade', 'Shade'], ['riverside', 'Riverside'], ['biodiversity', 'Biodiversity'], ['park', 'Park'], ['food', 'Food / community']])}{field('Soil type', 'soil', [['alluvial', 'Alluvial'], ['sandy', 'Sandy'], ['loam', 'Loam'], ['wet', 'Wet / floodplain']])}{field('Available space', 'space', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']])}{field('Infrastructure nearby', 'infrastructure', [['open', 'No major infrastructure'], ['near-road', 'Roads / utilities nearby']])}{field('Maintenance capacity', 'maintenance', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}</div><div className="space-y-4 lg:col-span-2">{matches.map(({ s, score }) => <article key={s.id} className="rounded-2xl bg-white p-5 ring-1 ring-forest/10"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold text-forest">{s.commonName} <span className="text-base font-normal text-leaf">{s.hindiName}</span></h2><p className="text-sm italic text-ink/60">{s.scientificName}</p></div><span className="rounded-full bg-lime/30 px-3 py-1 text-xs font-semibold text-forest">Match score {score}</span></div><p className="mt-3 text-sm text-ink/80">Why it appears: {s.benefits} It prefers {s.water} water and is listed for {s.purpose.join(', ')}.</p><p className="mt-3 text-xs text-amber-800">Before planting: verify local permissions, underground services, protected-area rules and maintenance ownership.</p></article>)}</div></div></div></section>;
+import { useLanguage } from '../hooks/useLanguage';
+import { Head,Empty,Link } from '../components/Guide';
+import { options,TreeProfile,term } from './SpeciesLibrary';
+
+const defaults={water:'low',purpose:'shade',soil:'alluvial',space:'10',maintenance:'regular',infrastructure:'open'};
+export default function Recommend(){
+  const {bi,t}=useLanguage();
+  const [v,setV]=useState(defaults);
+  const fields=[
+    ['purpose','Planting purpose','रोपण का उद्देश्य'],
+    ['soil','Soil type','मिट्टी का प्रकार'],
+    ['water','Water available','उपलब्ध पानी'],
+    ['space','Space between trees','पेड़ों के बीच दूरी',[['6','6 m'],['8','8 m'],['10','10 m'],['15','15 m'],['20','20 m +']]],
+    ['infrastructure','Surroundings','आसपास',[['open',bi('Open ground','खुली जगह')],['near',bi('Buildings, roads or utilities','भवन, सड़क या तार')]]],
+    ['maintenance','Care during establishment','शुरुआती देखभाल',[['regular',bi('Regular care','नियमित')],['limited',bi('Occasional care','कभी-कभी')]]]
+  ];
+  const matches=SPECIES.filter(s=>s.soil.includes(v.soil)&&s.purpose.includes(v.purpose)&&parseInt(s.spacing,10)<=Number(v.space)
+    &&(s.water==='low'||(v.water==='medium'&&v.maintenance==='regular')));
+  return <section className="wrap page">
+    <Head title={t('recommend')} label={bi('Tree finder','वृक्ष चयन')}>{bi('Choose the conditions on your plot to compare possible species. This guide cannot grant planting permission.','अपने भूखंड की परिस्थितियों के अनुसार प्रजातियाँ चुनें। यह मार्गदर्शन रोपण की अनुमति नहीं देता।')}</Head>
+    <div className="split finder">
+      <div className="panel form-grid">{fields.map(([key,en,hi,items])=><label key={key}>{bi(en,hi)}
+        <select value={v[key]} onChange={e=>setV({...v,[key]:e.target.value})}>{items?items.map(([id,label])=><option key={id} value={id}>{label}</option>):options(key,bi)}</select>
+      </label>)}<button className="text-link" onClick={()=>setV(defaults)}>{bi('Reset conditions','रीसेट')}</button></div>
+      <div className="stack">
+        <h2 role="status">{matches.length} {bi('potential matches','संभावित विकल्प')}</h2>
+        <p>{term(v.purpose,bi)} · {term(v.soil,bi)} · {bi('Minimum spacing up to ','न्यूनतम दूरी अधिकतम ')}{v.space} m</p>
+        {v.infrastructure==='near'&&<p className="notice">{bi('Check roots, canopy and utility clearances with the site manager before choosing a tree. Spacing alone cannot determine safe clearance.','जड़ों, शाखाओं और तारों से दूरी की जाँच स्थल प्रबंधक के साथ करें। केवल पेड़ों के बीच की दूरी पर्याप्त नहीं है।')}</p>}
+        {v.maintenance==='limited'&&<p className="notice">{bi('Only low-water trees are shown. Arrange regular care for young saplings.','कम पानी वाले विकल्प दिख रहे हैं। पौधों के लिए नियमित देखभाल की व्यवस्था करें।')}</p>}
+        {matches.map(s=><TreeProfile key={s.id} tree={s} match/>)}
+        {!matches.length&&<Empty title={bi('No close match in this guide','इस मार्गदर्शिका में मेल नहीं मिला')} action={<Link className="btn secondary" to="species">{t('species')}</Link>}>{bi('Try a different purpose or ask a local nursery about your plot.','दूसरा उद्देश्य चुनें या स्थानीय पौधशाला से पूछें।')}</Empty>}
+      </div>
+    </div>
+  </section>;
 }

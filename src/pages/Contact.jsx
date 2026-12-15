@@ -1,62 +1,74 @@
 import { useState } from 'react';
-import STATES from '../data/states.json';
+import { Mail, Send, LockKeyhole, CheckCircle2 } from 'lucide-react';
+import { Head, Link, mail } from '../components/Guide';
+import { useLanguage } from '../hooks/useLanguage';
 import { submitPublicReport } from '../lib/submissions';
+import { slug,validPoint } from '../utils/geo';
+import names from '../data/districtNames.json';
 
-const TOPICS = [['general', 'General enquiry'], ['gov', 'Government collaboration'], ['location', 'Suggest a plantation location']];
-const EMPTY = { topic: 'general', name: '', email: '', subject: '', message: '', place: '', lat: '', lng: '', landCategory: '' };
-const Field = ({ id, label, err, children }) => <div><label htmlFor={id} className="mb-1 block text-sm font-medium">{label}</label>{children}{err && <p role="alert" className="mt-1 text-xs text-red-600">{err}</p>}</div>;
-const inp = 'w-full rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm';
-
-export default function Contact() {
-  const [v, setV] = useState(EMPTY);
-  const [err, setErr] = useState({});
-  const [done, setDone] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const set = (key) => (event) => setV((current) => ({ ...current, [key]: event.target.value }));
-  const submit = async (event) => {
-    event.preventDefault();
-    const next = {};
-    if (!v.name.trim()) next.name = 'Please enter your name.';
-    if (!/^\S+@\S+\.\S+$/.test(v.email)) next.email = 'Enter a valid email address.';
-    if (!v.subject.trim()) next.subject = 'Add a subject.';
-    if (v.message.trim().length < 10) next.message = 'Write at least 10 characters.';
-    if (v.topic === 'location') {
-      if (!v.place.trim()) next.place = 'Name the place.';
-      if (v.lat === '' || Number.isNaN(+v.lat) || +v.lat < 6 || +v.lat > 38) next.lat = 'Latitude between 6 and 38.';
-      if (v.lng === '' || Number.isNaN(+v.lng) || +v.lng < 68 || +v.lng > 98) next.lng = 'Longitude between 68 and 98.';
-    }
-    setErr(next);
-    if (Object.keys(next).length) return;
+export default function Contact({suggest=false,district,record}){
+  const {t,bi}=useLanguage();
+  const [topic,setTopic]=useState(suggest?'location':record?'correction':'general');
+  const [done,setDone]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const location=topic==='location';
+  const topics=[['general','General enquiry','सामान्य पूछताछ'],['location','Suggest a location','स्थान सुझाएँ'],['correction','Report a correction','सुधार भेजें'],['gov','Government collaboration','सरकारी सहयोग'],['ngo','NGO or volunteer project','संस्था या स्वयंसेवी परियोजना']];
+  async function submit(e){
+    e.preventDefault();
+    if(busy)return;
+    setError('');
+    const values=Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,v.trim()]));
+    if(!values.name||!/^\S+@\S+\.\S+$/.test(values.email))return setError(bi('Enter your name and a valid email address.','नाम और सही ईमेल पता लिखें।'));
+    if(location){
+      if(!values.district||!values.place||!values.description)return setError(bi('Enter the district, place and description.','ज़िला, स्थान और विवरण लिखें।'));
+      if((values.lat||values.lng)&&!validPoint({lat:Number(values.lat),lng:Number(values.lng)}))return setError(bi('Enter both coordinates within India, or leave both blank.','भारत के भीतर दोनों निर्देशांक लिखें या दोनों खाली छोड़ें।'));
+    }else if(!values.subject||values.message.length<10)return setError(bi('Enter a subject and at least 10 characters in your message.','विषय और कम से कम 10 अक्षरों का संदेश लिखें।'));
     setBusy(true);
-    try {
-      const result = await submitPublicReport(v.topic === 'location' ? 'plantation_site' : 'contact_message', v);
-      setDone(result);
-    } catch (submissionError) {
-      setErr({ form: submissionError.message || 'The message could not be submitted. Please try again.' });
-    } finally {
-      setBusy(false);
-    }
-  };
-  if (done) return <section className="grid min-h-screen place-items-center bg-paper px-4 pt-24"><div className="max-w-md rounded-2xl bg-white p-8 text-center ring-1 ring-forest/10"><p className="text-sm font-semibold uppercase tracking-wide text-leaf">Message received</p><h1 className="mt-2 font-display text-2xl font-bold text-forest">Thank you for contacting Green India</h1><p className="mt-3 text-sm text-ink/70">Your message is stored in the moderation queue. Admin notification: {done.emailStatus === 'sent' ? 'email sent to the configured Green India inbox.' : 'record queued for email delivery and CSV/Excel export from Admin.'}</p><button onClick={() => { setDone(null); setV(EMPTY); }} className="mt-5 rounded-full bg-forest px-5 py-2 text-sm font-semibold text-white">Send another message</button></div></section>;
-  return <section className="min-h-screen bg-paper pb-20 pt-28"><div className="mx-auto grid max-w-5xl gap-10 px-4 md:grid-cols-3">
-    <form onSubmit={submit} noValidate className="space-y-4 md:col-span-2">
-      <h1 className="font-display text-4xl font-bold text-forest">Contact Us</h1>
-      <p className="text-sm text-ink/70">Send a message or report a location. Submissions are stored securely for review and are not published automatically.</p>
-      <Field id="topic" label="I would like to"><select id="topic" value={v.topic} onChange={set('topic')} className={inp}>{TOPICS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
-      <div className="grid gap-4 sm:grid-cols-2"><Field id="name" label="Name" err={err.name}><input id="name" value={v.name} onChange={set('name')} className={inp} aria-invalid={!!err.name} /></Field>
-        <Field id="email" label="Email" err={err.email}><input id="email" type="email" value={v.email} onChange={set('email')} className={inp} aria-invalid={!!err.email} /></Field></div>
-      <Field id="subject" label="Subject" err={err.subject}><input id="subject" value={v.subject} onChange={set('subject')} className={inp} /></Field>
-      {v.topic === 'location' && <div className="grid gap-4 rounded-xl bg-lime/15 p-4 sm:grid-cols-2">
-        <Field id="place" label="Place name" err={err.place}><input id="place" value={v.place} onChange={set('place')} className={inp} /></Field>
-        <Field id="cat" label="Land category"><input id="cat" value={v.landCategory} onChange={set('landCategory')} className={inp} /></Field>
-        <Field id="lat" label="Latitude" err={err.lat}><input id="lat" value={v.lat} onChange={set('lat')} className={inp} /></Field>
-        <Field id="lng" label="Longitude" err={err.lng}><input id="lng" value={v.lng} onChange={set('lng')} className={inp} /></Field>
-        <p className="text-xs text-ink/60 sm:col-span-2">Suggested locations are marked Proposed until officially verified. Currently active: {STATES.map((state) => state.name).join(', ')}.</p></div>}
-      <Field id="message" label="Message" err={err.message}><textarea id="message" rows={5} value={v.message} onChange={set('message')} className={inp} /></Field>
-      {err.form && <p className="text-sm text-red-700" role="alert">{err.form}</p>}
-      <button disabled={busy} className="rounded-full bg-forest px-6 py-3 font-semibold text-white hover:bg-leaf disabled:cursor-wait disabled:opacity-60">{busy ? 'Sending…' : 'Submit'}</button>
-    </form>
-    <aside className="rounded-2xl bg-white p-6 text-sm ring-1 ring-forest/10 md:mt-16"><h2 className="font-display text-lg font-semibold text-forest">Contact information</h2>
-      <p className="mt-3">vrikshsetu9@gmail.com<br />Indian Institute of Information Technology, Una</p><p className="mt-3 text-xs text-ink/60">Reports are stored in the moderated submissions queue. Admins can download them as CSV, which opens directly in Excel.</p></aside>
-  </div></section>;
+    try{
+      const result=await submitPublicReport(location?'plantation_site':'contact_message',{...values,topic});
+      if(!result.accepted||!result.submissionId)throw Error();
+      setDone(result.submissionId);
+      window.scrollTo(0,0);
+    }catch{
+      setError(bi('We couldn’t confirm receipt. Please try again or email the team.','प्राप्ति की पुष्टि नहीं हुई। दोबारा प्रयास करें या टीम को ईमेल भेजें।'));
+    }finally{setBusy(false)}
+  }
+  const input=(name,en,hi,props={})=><label>{bi(en,hi)}{props.required?' *':''}<input name={name} maxLength={240} {...props}/></label>;
+  return <section className="wrap page contribution">
+    <div className="form-aside">
+      <Head label={bi('Get involved','जुड़ें')} title={t(suggest?'suggest':'contact')}>{suggest?bi('Tell us about a place you know. We review each suggestion before seeking confirmation from the responsible authority.','अपनी परिचित जगह के बारे में बताएँ। हम हर सुझाव की समीक्षा के बाद संबंधित अधिकारी से पुष्टि माँगते हैं।'):bi('Send a question, share a project or help our student team correct a record.','प्रश्न भेजें, अपनी परियोजना बताएँ या किसी अभिलेख को सुधारने में हमारी मदद करें।')}</Head>
+      <a className="email text-link" href={'mailto:'+mail}><Mail size={18}/>{mail}</a>
+      <img src={'/art/'+(location?'riverside':'park')+'.webp'} alt="" width="720" height="480"/>
+      <Link className="text-link" to="transparency">{t('transparency')}</Link>
+    </div>
+    {done?<div className="panel prose" role="status"><CheckCircle2 size={36}/><h2>{bi('Received for review','समीक्षा के लिए प्राप्त')}</h2>
+      <p>{bi('Keep this reference for follow-up.','इस संदर्भ को सुरक्षित रखें।')}</p><code>{done}</code>
+      {location&&<p>{bi('Please wait for official permission before planting.','रोपण से पहले आधिकारिक अनुमति लें।')}</p>}
+      <button className="btn primary" onClick={()=>setDone(null)}>{bi('Send another','फिर से भेजें')}</button>
+    </div>:<form className="panel form-grid" onSubmit={submit}>
+      {!suggest&&<label className="wide">{bi('What can we help with?','हम कैसे मदद करें?')}<select disabled={busy} value={topic} onChange={e=>{setTopic(e.target.value);setError('')}}>
+        {topics.map(([k,en,hi])=><option value={k} key={k}>{bi(en,hi)}</option>)}
+      </select></label>}
+      <p className="hint wide">{bi('Fields marked * are required.','* वाले फ़ील्ड आवश्यक हैं।')}</p>
+      {input('name','Your name','आपका नाम',{required:true,autoComplete:'name',maxLength:160})}
+      {input('email','Email address','ईमेल पता',{required:true,type:'email',autoComplete:'email',maxLength:254})}
+      {location?<><label>{bi('District','ज़िला')} *<select name="district" required defaultValue={Object.keys(names).find(d=>slug(d)===district)||''}><option value="">{bi('Select district','ज़िला चुनें')}</option>
+        {Object.entries(names).map(([d,hi])=><option key={d} value={d}>{bi(d,hi)}</option>)}
+      </select></label>
+      {input('place','Village, ward or locality','गाँव, वार्ड या इलाका',{required:true})}
+      {input('landCategory','Land type','भूमि का प्रकार',{maxLength:160})}
+      {input('ownership','Land ownership','भूमि स्वामित्व')}
+      {input('lat','Latitude','अक्षांश',{type:'number',step:'any',min:6,max:38,inputMode:'decimal'})}
+      {input('lng','Longitude','देशांतर',{type:'number',step:'any',min:68,max:98,inputMode:'decimal'})}
+      <div className="wide">{input('species','Suggested species','सुझाई गई प्रजातियाँ',{placeholder:bi('e.g. Neem, Arjun','जैसे नीम, अर्जुन'),maxLength:500})}</div>
+      </>:<div className="wide">{input('subject','Subject','विषय',{required:true,defaultValue:record?'Correction · '+record.slice(0,200):''})}</div>}
+      <label className="wide">{location?bi('Describe the location','स्थान का वर्णन करें'):bi('Message','संदेश')} *
+        <textarea key={location} name={location?'description':'message'} rows={5} minLength={location?1:10} maxLength={10000} required/>
+      </label>
+      <p className="wide hint privacy"><LockKeyhole size={17}/>{bi('Contact details stay private. Please leave out sensitive locations and confidential information.','संपर्क जानकारी निजी रहेगी। संवेदनशील स्थान या गोपनीय जानकारी न भेजें।')} {location&&bi('A suggestion does not grant permission.','सुझाव से रोपण की अनुमति नहीं मिलती।')}</p>
+      {error&&<p className="wide" role="alert">{error}</p>}
+      <button className="btn primary wide" disabled={busy}><Send size={18}/>{busy?bi('Sending…','भेज रहे हैं…'):location?bi('Submit for review','समीक्षा के लिए भेजें'):bi('Send message','संदेश भेजें')}</button>
+    </form>}
+  </section>;
 }

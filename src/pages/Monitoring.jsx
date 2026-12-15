@@ -1,3 +1,32 @@
 import { useState } from 'react';
-import { api, getToken } from '../lib/auth';
-export default function Monitoring() { const [v, setV] = useState({ site_id: '', planted_on: '', condition_note: '' }); const [done, setDone] = useState(''); const [error, setError] = useState(''); const set = (k) => (e) => setV({ ...v, [k]: e.target.value }); const submit = async (e) => { e.preventDefault(); setError(''); try { await api('/monitoring', { method: 'POST', body: JSON.stringify(v) }); setDone('Monitoring report submitted for verification.'); } catch (x) { setError(x.message); } }; return <section className="min-h-screen bg-paper px-4 pb-20 pt-28"><div className="mx-auto max-w-2xl"><p className="text-sm font-semibold uppercase tracking-wide text-leaf">Tree survival</p><h1 className="mt-2 font-display text-4xl font-bold text-forest">Report a planted tree</h1><p className="mt-3 text-ink/70">Reports remain community-submitted until evidence and a reviewer verify them.</p>{!getToken() ? <p className="mt-8 rounded-xl bg-white p-5 text-sm text-ink/70 ring-1 ring-forest/10">Sign in is required to submit monitoring reports.</p> : <form onSubmit={submit} className="mt-8 space-y-4 rounded-2xl bg-white p-6 ring-1 ring-forest/10"><label className="block text-sm font-medium">Authorized site ID<input required className="mt-1 w-full rounded-lg border border-forest/20 px-3 py-2" value={v.site_id} onChange={set('site_id')} /></label><label className="block text-sm font-medium">Plantation date<input type="date" className="mt-1 w-full rounded-lg border border-forest/20 px-3 py-2" value={v.planted_on} onChange={set('planted_on')} /></label><label className="block text-sm font-medium">Condition note<textarea className="mt-1 w-full rounded-lg border border-forest/20 px-3 py-2" rows="4" value={v.condition_note} onChange={set('condition_note')} /></label><button className="rounded-lg bg-forest px-5 py-3 font-semibold text-white">Submit report</button>{done && <p className="text-sm text-leaf">{done}</p>}{error && <p className="text-sm text-red-700">{error}</p>}</form>}</div></section>; }
+import { api,getToken,signOut } from '../lib/auth';
+import { Head,Link } from '../components/Guide';
+import SignIn from '../components/SignIn';
+import { useLanguage } from '../hooks/useLanguage';
+
+export default function Monitoring(){
+  const {bi,t}=useLanguage();
+  const [signed,setSigned]=useState(!!getToken());
+  const [status,setStatus]=useState('');
+  async function submit(e){
+    e.preventDefault();
+    const fields=new FormData(e.currentTarget);
+    setStatus('busy');
+    try{await api('/monitoring',{method:'POST',body:JSON.stringify(Object.fromEntries(fields))});setStatus('done')}
+    catch{setStatus('error')}
+  }
+  return <section className="wrap page login">
+    <Head label={bi('Tree survival','वृक्ष जीवन')} title={t('monitoring')}>{bi('Sign in to report a planted tree at an authorised site. Survival must be checked separately.','अधिकृत स्थल पर लगाए पेड़ की रिपोर्ट के लिए प्रवेश करें। जीवित रहने का सत्यापन अलग होगा।')}</Head>
+    {!signed?<SignIn onSuccess={()=>setSigned(true)}/>:<>
+      {status==='done'?<p role="status" className="notice">{bi('Report received for verification.','रिपोर्ट सत्यापन के लिए प्राप्त।')}</p>:<form onSubmit={submit} className="panel stack">
+        <label>{bi('Authorised site ID','अधिकृत स्थान आईडी')}<input name="site_id" required/></label>
+        <label>{bi('Planting date','रोपण तिथि')}<input type="date" name="planted_on" required max={new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})}/></label>
+        <label>{bi('Tree condition','पेड़ की स्थिति')}<textarea rows={4} name="condition_note" required/></label>
+        {status==='error'&&<p role="alert">{bi('Submission failed. Check your site ID and sign-in.','रिपोर्ट नहीं भेजी गई। स्थल आईडी और खाते की जाँच करें।')}</p>}
+        <button className="btn primary" disabled={status==='busy'}>{bi('Submit report','रिपोर्ट भेजें')}</button>
+      </form>}
+      <button className="text-link" onClick={()=>{signOut();setSigned(false);setStatus('')}}>{bi('Sign out','बाहर निकलें')}</button>
+    </>}
+    <Link className="text-link" to="contact">{t('contact')}</Link>
+  </section>;
+}

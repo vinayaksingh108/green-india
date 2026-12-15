@@ -14,6 +14,6 @@ const SPECIES_BY_USE = {
   degraded: ['Neem', 'Babul', 'Karanj', 'Amla'],
 };
 
-export const useFor = (loc) => loc.landUse || (loc.landCategory?.toLowerCase().includes('water') ? 'riverside' : loc.landCategory?.toLowerCase().includes('forest') || loc.landCategory?.toLowerCase().includes('scrub') ? 'forest' : 'degraded');
+export const useFor = loc => loc.landUse || (loc.id.startsWith('zone-') ? 'degraded' : 'unknown');
 export const speciesFor = (loc) => loc.species?.length ? loc.species : SPECIES_BY_USE[useFor(loc)] || SPECIES_BY_USE.degraded;
 export const useLabel = (loc) => LAND_USE[useFor(loc)]?.label || 'Proposed planting zone';
