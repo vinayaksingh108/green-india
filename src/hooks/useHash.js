@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 export const go = (path) => {
   const next = path ? '#/' + path : '#/';
   if (window.location.hash !== next) window.history.pushState({}, '', next);
+  else window.scrollTo(0, 0);
   window.dispatchEvent(new Event('green-india-route'));
 };
 const read = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);

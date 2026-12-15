@@ -3,8 +3,18 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publis
 
 export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
+// Keep the two public requests on the Green India domain on Vercel.
+// Other project configurations, local development and static hosting use Supabase directly.
+export const publicRelay = SUPABASE_URL === 'https://sojemhxlzpuydsvjsdac.supabase.co'
+  && window.location.hostname.endsWith('.vercel.app');
+
 async function request(path, options = {}) {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+  const url = publicRelay && path.startsWith('plantation_sites?')
+    ? path.replace('plantation_sites?', '/api/published-sites?')
+    : `${SUPABASE_URL}/rest/v1/${path}`;
+  const response = await fetch(url, {
+    credentials: 'omit',
+    cache: 'no-store',
     ...options,
     headers: {
       apikey: SUPABASE_KEY,

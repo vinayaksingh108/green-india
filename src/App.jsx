@@ -1,4 +1,4 @@
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect } from 'react';
 import useHash from './hooks/useHash';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -15,11 +15,11 @@ import Nurseries from './pages/Nurseries';
 import ErrorBoundary from './components/ErrorBoundary';
 import { useLanguage } from './hooks/useLanguage';
 
-const ExploreMap = lazy(() => import('./pages/ExploreMap'));
-const LocationDetails = lazy(() => import('./pages/LocationDetails'));
-const Assistant = lazy(() => import('./pages/Assistant'));
-const Admin = lazy(() => import('./pages/Admin'));
-const Monitoring = lazy(() => import('./pages/Monitoring'));
+import ExploreMap from './pages/ExploreMap';
+import LocationDetails from './pages/LocationDetails';
+import Assistant from './pages/Assistant';
+import Admin from './pages/Admin';
+import Monitoring from './pages/Monitoring';
 
 export default function App() {
   const seg = useHash();
@@ -48,7 +48,7 @@ export default function App() {
   return <>
     <Navbar page={page} />
     <main id="main" tabIndex={-1}>
-      <ErrorBoundary key={page}><Suspense fallback={<div className="loading" role="status">{bi('Loading the guide…','मार्गदर्शिका खुल रही है…')}</div>}>{content}</Suspense></ErrorBoundary>
+      <ErrorBoundary key={page}>{content}</ErrorBoundary>
     </main>
     <Footer />
   </>;

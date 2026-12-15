@@ -44,7 +44,7 @@
 .status-lines>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .status-lines dt{color:var(--muted)}.status-lines dd{font-weight:650}.status-lines i{width:8px;height:8px}
 .legend{padding:14px 18px;font-size:13px;gap:8px 18px;flex-wrap:wrap}
-.map-note{font-size:14px;color:var(--muted);margin:15px 0;align-items:flex-start}.map-note svg{flex-shrink:0;margin-top:2px}
+.map-note{min-height:3.1em;font-size:14px;color:var(--muted);margin:15px 0;align-items:flex-start}.map-note svg{flex-shrink:0;margin-top:2px}
 .tree-icon{background:none;border:0}
 .tree-icon svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #153e304d);transform-origin:bottom}
 .tree-icon:hover svg{transform:scale(1.15)}
@@ -69,6 +69,7 @@
  .map-title{flex-wrap:wrap;margin-bottom:13px;gap:9px}
  .map-title .btn{font-size:13px;min-height:38px;padding:8px}
  .map-title h1{font-size:28px}
+ .map-note{min-height:8em}
  .map-title nav{font-size:12px;gap:4px}
  .legend{font-size:12px;padding:10px;gap:6px 12px}
  .map-buttons{right:8px}.map-buttons,.map-layers{top:9px}

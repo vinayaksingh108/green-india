@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/published-sites",
+      "destination": "https://sojemhxlzpuydsvjsdac.supabase.co/rest/v1/plantation_sites"
+    },
+    {
+      "source": "/api/public-report",
+      "destination": "https://sojemhxlzpuydsvjsdac.supabase.co/functions/v1/green-india-public"
+    }
+  ]
+}

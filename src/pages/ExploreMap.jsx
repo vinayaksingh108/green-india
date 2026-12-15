@@ -142,9 +142,9 @@ export default function ExploreMap({seg}){
       </div>
       <div className="map-pane" ref={mapBox}>
         <div className="map-canvas">
-          <MapContainer bounds={bounds||INDIA} zoomSnap={.25} minZoom={2} zoomControl={false} className="map-view">
+          <MapContainer bounds={bounds||INDIA} boundsOptions={{paddingTopLeft:[18,45],paddingBottomRight:[18,22]}} zoomSnap={.25} minZoom={2} zoomControl={false} className="map-view">
             <ZoomControl position="bottomright"/>
-            <TileLayer key={layer} {...layers[layer]}/>
+            <TileLayer updateWhenIdle keepBuffer={1} key={layer} {...layers[layer]}/>
             {(india?states:districts)&&<GeoJSON key={[india,sites,district,records.length,lang,layer,sites?'':q].join('-')} data={india?states:districts} style={style} onEachFeature={bind}/>}
             {sites&&shown.filter(l=>validPoint(l)&&!l.sensitive).map(l=><TreeMarker key={l.id} loc={l} selected={l===selected} onClick={()=>go(mapPath(l))}/>)}
             <Fit bounds={bounds} point={selected&&exact(selected)?[selected.lat,selected.lng]:null} reset={reset}/>
