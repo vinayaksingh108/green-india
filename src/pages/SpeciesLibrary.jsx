@@ -5,7 +5,8 @@ import REFERENCE from '../data/upSpeciesReference.json';
 import EXTRA from '../data/extraTrees.json';
 import CROPS from '../data/cropCatalog.json';
 import {useLanguage} from '../hooks/useLanguage';
-import {Head,Plant,Link,Empty} from '../components/Guide';
+import {Head,Link,Empty} from '../components/Guide';
+import PlantPhoto from '../components/PlantPhoto';
 
 const terms={shade:'छाया',riverside:'नदी किनारे',biodiversity:'जैव विविधता',roadside:'सड़क किनारे',heritage:'विरासत',food:'फल',community:'सामुदायिक',park:'उद्यान',timber:'लकड़ी','erosion-control':'कटाव नियंत्रण',low:'कम',medium:'मध्यम',hot:'गर्म',dry:'शुष्क',tropical:'उष्णकटिबंधीय',loam:'दोमट',wet:'गीली',alluvial:'जलोढ़',sandy:'रेतीली'};
 export const term=(v,bi)=>bi(v.charAt(0).toUpperCase()+v.slice(1).replace('-',' '),terms[v]||v);
@@ -19,7 +20,7 @@ export function TreeProfile({tree:s,match=false}){
     ['Roots','जड़ें',s.roots],['Season','मौसम',s.season],['Care','देखभाल',s.maintenance],['Check first','सावधानियाँ',s.restrictions],['Sources','स्रोत',s.source]
   ];
   return <article className="tree panel">
-    <div className="specimen"><Plant id={s.id}/></div>
+    <PlantPhoto scientific={s.scientificName} name={bi(s.commonName,s.hindiName)} fallback={s.id}/>
     <div className="tree-data">
       <h2>{bi(s.commonName,s.hindiName)} <span>{bi(s.hindiName,s.commonName)}</span></h2><i>{s.scientificName}</i>
       <div className="tree-specs">{[[Droplets,bi('Water','पानी'),term(s.water,bi)],[Ruler,bi('Height','ऊँचाई'),s.height],[MoveHorizontal,bi('Spacing','दूरी'),s.spacing]].map(([Icon,label,value])=>
@@ -42,7 +43,7 @@ const sources={
 };
 function Entry({row,bi,type}){
   const [name,hi,scientific]=row;
-  return <article className="catalog-entry"><div className="catalog-icon"><Sprout size={23} aria-hidden/></div><div><h3>{bi(name,hi)} <span>{bi(hi,name)}</span></h3><p><i>{scientific}</i></p><small>{type==='act'?bi('Historical UP schedule','उत्तर प्रदेश की ऐतिहासिक अनुसूची'):bi('Regional reference','क्षेत्रीय संदर्भ')}</small></div></article>;
+  return <article className="catalog-entry"><PlantPhoto scientific={scientific} name={bi(name,hi)}/><div><h3>{bi(name,hi)} <span>{bi(hi,name)}</span></h3><p><i>{scientific}</i></p><small>{type==='act'?bi('Historical UP schedule','उत्तर प्रदेश की ऐतिहासिक अनुसूची'):bi('Regional reference','क्षेत्रीय संदर्भ')}</small></div></article>;
 }
 export default function SpeciesLibrary(){
   const {t,bi}=useLanguage();
@@ -79,7 +80,7 @@ export default function SpeciesLibrary(){
       {extra.length>0&&<section className="block-space"><h2>{bi('More regional trees','अन्य क्षेत्रीय वृक्ष')}</h2><p className="hint catalog-note">{bi('Names are listed in a UP Forest Department filing. Confirm botanical identity and site suitability with a local expert.','नाम उत्तर प्रदेश वन विभाग के दस्तावेज़ में दर्ज हैं। पहचान और स्थानीय उपयुक्तता की पुष्टि विशेषज्ञ से करें।')}</p><div className="catalog-grid">{extra.map(row=><Entry key={row[0]} row={row} bi={bi} type="regional"/>)}</div><a className="text-link catalog-source" href={sources.trees} target="_blank" rel="noreferrer">{bi('Read the Forest Department filing','वन विभाग का दस्तावेज़ पढ़ें')}</a></section>}
     </>:<>
       <p className="notice">{bi('Indicative Indian growing seasons. Timing, varieties and water needs vary by district and farm. Use the latest advice from your local Krishi Vigyan Kendra. Growing crops requires the landholder’s permission.','भारत के सामान्य मौसम दिए हैं। समय, किस्म और पानी की आवश्यकता ज़िले और खेत के अनुसार बदलती है। स्थानीय कृषि विज्ञान केंद्र की नवीनतम सलाह लें। खेती के लिए भूमि स्वामी की अनुमति आवश्यक है।')}</p>
-      <div className="catalog-grid crops">{crops.map(c=><article key={c.name} className="catalog-entry"><div className="catalog-icon"><Sprout size={23}/></div><div><h3>{bi(c.name,c.hi)} <span>{bi(c.hi,c.name)}</span></h3><p><i>{c.scientific}</i></p><small>{bi(c.category,groups[c.category])} · {c.seasons.map(k=>bi(...seasons[k])).join(' / ')}</small></div></article>)}</div>
+      <div className="catalog-grid crops">{crops.map(c=><article key={c.name} className="catalog-entry"><PlantPhoto scientific={c.scientific} name={bi(c.name,c.hi)}/><div><h3>{bi(c.name,c.hi)} <span>{bi(c.hi,c.name)}</span></h3><p><i>{c.scientific}</i></p><small>{bi(c.category,groups[c.category])} · {c.seasons.map(k=>bi(...seasons[k])).join(' / ')}</small></div></article>)}</div>
       <div className="catalog-sources"><a className="text-link" target="_blank" rel="noreferrer" href={sources.rabi}>{bi('ICAR UP rabi advisory','ICAR उत्तर प्रदेश रबी सलाह')}</a><a className="text-link" target="_blank" rel="noreferrer" href={sources.calendar}>{bi('ICAR seasonal crop calendar','ICAR फसल मौसम कैलेंडर')}</a></div>
     </>}
     {!total&&<Empty title={bi('No matching entries','कोई मिलान नहीं')} action={<button className="btn secondary" onClick={reset}>{bi('Clear filters','फ़िल्टर हटाएँ')}</button>}/>}
