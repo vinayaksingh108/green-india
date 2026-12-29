@@ -147,3 +147,6 @@ main label :is(select,input,textarea){margin-top:6px}
  .tree-specs{font-size:13px;gap:7px}
  .tree-specs span{gap:3px}
 }
+
+.pond-feature{border-top:1px solid var(--line)}
+.pond-feature p:not(.kicker){color:var(--muted);max-width:72ch;margin:14px 0 22px}

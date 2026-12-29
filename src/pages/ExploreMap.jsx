@@ -106,7 +106,7 @@ export default function ExploreMap({seg}){
   };
   const legend=sites?Object.entries(PERMISSION).map(([k,v])=>[v.color,labelFor(PERMISSION,k,bi)]):
     india?[[palette[1],bi('Pilot state','पायलट राज्य')]]: [
-    [palette[1],bi('Planning records','योजना अभिलेख')],[palette[0],bi('No records','कोई अभिलेख नहीं')],
+    [palette[1],bi('Records available','अभिलेख उपलब्ध')],[palette[0],bi('No records','कोई अभिलेख नहीं')],
     ...(records.some(l=>verificationFor(l)==='verified')?[[palette[2],bi('Verified records','सत्यापित अभिलेख')]]:[])];
   const resetFilters=()=>{setF(DEF);setSearch('');if(habitat!=='all')go(up+'/records')};
   const back=district?up:sites?up:'explore';
@@ -160,6 +160,6 @@ export default function ExploreMap({seg}){
         <div className="legend">{legend.map(([color,label])=><span key={color}><i style={{background:color}}/>{label}</span>)}</div>
       </div>
     </div>
-    <div className="map-note"><Info size={17}/><p>{india?bi('Choose Uttar Pradesh or search for a district to start.','उत्तर प्रदेश चुनें या ज़िला खोजें।'):sites?bi('Tree colours show permission. District references are approximate. Confirm the exact plot and access before visiting.','पेड़ के रंग अनुमति दिखाते हैं। ज़िले के संदर्भ अनुमानित हैं। जाने से पहले सही स्थान और पहुँच की पुष्टि करें।'):bi('District colours show record availability only. Always check permission for the specific plot.','रंग केवल अभिलेखों की उपलब्धता दिखाते हैं। भूखंड के लिए अनुमति की पुष्टि ज़रूर करें।')} {loading&&bi('Checking published sites…','प्रकाशित स्थान खोज रहे हैं…')}{failed&&bi('Live records unavailable. Showing the saved guide.','लाइव अभिलेख अनुपलब्ध हैं। सहेजी गई जानकारी दिखाई जा रही है।')}</p></div>
+    <div className="map-note"><Info size={17}/><p>{india?bi('Choose Uttar Pradesh or search for a district to start.','उत्तर प्रदेश चुनें या ज़िला खोजें।'):sites?bi('Tree colours show permission. Village and district records without coordinates have no pin. Confirm the exact plot and access before visiting.','पेड़ के रंग अनुमति दिखाते हैं। बिना निर्देशांक वाले गाँव और ज़िले के अभिलेखों का पिन नहीं है। जाने से पहले सही स्थान और पहुँच की पुष्टि करें।'):bi('District colours show record availability only. Always check permission for the specific plot.','रंग केवल अभिलेखों की उपलब्धता दिखाते हैं। भूखंड के लिए अनुमति की पुष्टि ज़रूर करें।')} {loading&&bi('Checking published sites…','प्रकाशित स्थान खोज रहे हैं…')}{failed&&bi('Live records unavailable. Showing the saved guide.','लाइव अभिलेख अनुपलब्ध हैं। सहेजी गई जानकारी दिखाई जा रही है।')}</p></div>
   </section>;
 }

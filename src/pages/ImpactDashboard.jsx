@@ -6,7 +6,7 @@ import {Head,Link,Metrics,up} from '../components/Guide';
 import {useLanguage} from '../hooks/useLanguage';
 export default function ImpactDashboard(){
   const {t,bi}=useLanguage();
-  const groups=Object.entries(LOCS.reduce((g,l)=>({...g,[l.district]:(g[l.district]||0)+l.areaHa}),{})).sort((a,b)=>b[1]-a[1]);
+  const groups=Object.entries(LOCS.filter(l=>Number.isFinite(l.areaHa)).reduce((g,l)=>({...g,[l.district]:(g[l.district]||0)+l.areaHa}),{})).sort((a,b)=>b[1]-a[1]);
   const statewide=INIT.find(i=>i.label==='Planted');
   return <section className="wrap page">
     <Head title={t('dashboard')} label={bi('Uttar Pradesh','उत्तर प्रदेश')}>{bi('What the planning guide covers and what regional programmes reported.','योजना मार्गदर्शिका का दायरा और क्षेत्रीय कार्यक्रमों की रिपोर्ट।')}</Head>

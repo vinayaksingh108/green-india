@@ -39,6 +39,12 @@ export default function Home(){
         <div><h3>{bi(...habitats[id])}</h3><span>{lang==='hi'?en:hi}</span></div>
       </Link>)}</div>
     </section>
+    <section className="wrap block-space pond-feature">
+      <Kicker>{bi('Gautam Buddha Nagar','गौतम बुद्ध नगर')}</Kicker>
+      <h2>{bi('Ponds and their surroundings','तालाब और उनके आसपास')}</h2>
+      <p>{bi('Explore 13 pond references shared by Volunteers137 from Noida and Greater Noida authority letters. Exact locations and planting permissions require confirmation.','Volunteers137 द्वारा साझा नोएडा और ग्रेटर नोएडा प्राधिकरण के पत्रों में दर्ज 13 तालाब देखें। सटीक स्थान और रोपण अनुमति की पुष्टि आवश्यक है।')}</p>
+      <div className="buttons"><Link className="btn primary" to={up+'/records/wetland'} icon={Map}>{bi('Explore pond records','तालाब अभिलेख देखें')}</Link><Link className="text-link" to={up+'/gautam-buddha-nagar'}>{bi('Open district','ज़िला देखें')}</Link></div>
+    </section>
     <section className="soft"><div className="wrap block-space">
       <Kicker>{bi('Field guide','क्षेत्र मार्गदर्शिका')}</Kicker>
       <h2>{bi('Before you plant','रोपण से पहले')}</h2>

@@ -3,7 +3,9 @@ import { Head, Link, Plant, up } from '../components/Guide';
 import { slug } from '../utils/geo';
 import { useEffect, useState } from 'react';
 import SPECIES from '../data/species.json';
-import LOCS from '../data/plantationLocations.json';
+import plans from '../data/plantationLocations.json';
+import ponds from '../data/pondReferences.json';
+const LOCS=[...plans,...ponds];
 import UP_DISTRICTS from '../data/districtNames.json';
 import { useLanguage } from '../hooks/useLanguage.jsx';
 import { getPublishedSites } from '../lib/supabase';
@@ -152,7 +154,7 @@ function answerQuestion(question, sites, lang) {
     const records = district ? LOCS.filter((location) => norm(location.district) === norm(district)) : [];
     const verified = district ? (sites||[]).filter((site) => norm(site.district) === norm(district)) : sites;
     if (district) {
-      const recordText = records.length ? (hi ? `${UP_DISTRICTS[district]} में ${records.length} ज़िला संदर्भ हैं। भूखंड की पुष्टि शेष है।` : `${district} has ${records.length} district-level planning ${records.length===1?'record':'records'}. Exact plots and access still need confirmation.`) : (hi ? `${district} के लिए अभी कोई public planning record नहीं मिला।` : `No public planning record is currently available for ${district}.`);
+      const recordText = records.length ? (hi ? `${UP_DISTRICTS[district]} में ${records.length} ज़िला संदर्भ हैं। भूखंड की पुष्टि शेष है।` : `${district} has ${records.length} local ${records.length===1?'record':'records'}. Village and district references may lack exact coordinates. Confirm permissions and access.`) : (hi ? `${district} के लिए अभी कोई public planning record नहीं मिला।` : `No public planning record is currently available for ${district}.`);
       const verifiedText = !sites ? (hi?'प्रकाशित अभिलेख की पुष्टि नहीं हुई।':'Published records could not be checked.') : verified.length ? `Published verified records: ${verified.length}.` : (hi ? 'इस ज़िले में अभी कोई सत्यापित स्थान प्रकाशित नहीं है।' : 'No verified public site is currently published for this district.');
       return reply(`${recordText} ${verifiedText} ${hi ? 'मानचित्र पर ज़िला खोलें और संबंधित अधिकारी से अनुमति की पुष्टि करें।' : 'Open the district on the map and confirm permission with the responsible authority.'}`, unique([...records.map((record) => record.source), 'Green India verification policy']));
     }

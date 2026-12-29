@@ -6,12 +6,12 @@ import { ACTIVITY, PERMISSION, VERIFICATION, activityFor, permissionFor, verific
 import { useFor } from '../utils/planting';
 export const DEF = { q: '', cat: 'all', status: 'all', permission: 'all', verification: 'all', authority: 'all', season: 'all', species: 'all', sort: 'none' };
 export const applyFilters = (locs, f) => {
-  const r = locs.filter((l) => (!f.q || `${l.name} ${l.district} ${districts[l.district]} ${l.block} ${l.ward} ${l.landCategory} ${l.village || ''}`.toLowerCase().includes(f.q.toLowerCase())) && (f.cat === 'all' || useFor(l) === f.cat) && (f.status === 'all' || activityFor(l) === f.status) && (f.permission === 'all' || permissionFor(l) === f.permission) && (f.verification === 'all' || verificationFor(l) === f.verification) && (f.authority === 'all' || (l.responsibleAuthority || 'awaiting') === f.authority) && (f.season === 'all' || (l.season || 'awaiting') === f.season) && (f.species === 'all' || (l.species || []).includes(f.species)));
+  const r = locs.filter((l) => (!f.q || `${l.name} ${l.district} ${districts[l.district]} ${l.block} ${l.ward} ${l.nameHi||""} ${l.khasra||""} ${l.responsibleAuthority||""} ${l.landCategory} ${l.village || ''}`.toLowerCase().includes(f.q.toLowerCase())) && (f.cat === 'all' || useFor(l) === f.cat) && (f.status === 'all' || activityFor(l) === f.status) && (f.permission === 'all' || permissionFor(l) === f.permission) && (f.verification === 'all' || verificationFor(l) === f.verification) && (f.authority === 'all' || (l.responsibleAuthority || 'awaiting') === f.authority) && (f.season === 'all' || (l.season || 'awaiting') === f.season) && (f.species === 'all' || (l.species || []).includes(f.species)));
   return f.sort === 'none' ? r : [...r].sort((a, b) => (f.sort === 'asc' ? a.areaHa - b.areaHa : b.areaHa - a.areaHa));
 };
 const COLS = ['id', 'name', 'district', 'lat', 'lng', 'areaHa', 'landCategory', 'landUse', 'capacity', 'status', 'activityStatus', 'permissionStatus', 'verificationStatus', 'responsibleAuthority', 'season', 'source', 'precision'];
 export const downloadCsv = (rows) => {
-  const q = (v) => `"${String(v).replace(/^[=+@-]/,"'String(v).replace").replace(/"/g, '""')}"`;
+  const q = v => '"' + String(v).replace(/^[=+@-]/, char => "'" + char).replace(/"/g, '""') + '"';
   const csv = [[...COLS, 'species', 'data_note'].join(',')].concat(rows.map((l) => [...COLS.map((c) => q(l[c] ?? '')), q((l.species||[]).join('; ')), q('Confirm access and permission before planting')].join(','))).join('\n');
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'plantation-locations.csv' });
   a.click(); URL.revokeObjectURL(a.href);
