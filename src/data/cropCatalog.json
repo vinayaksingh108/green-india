@@ -1,0 +1,309 @@
+[
+  {
+    "name": "Rice",
+    "hi": "धान",
+    "scientific": "Oryza sativa",
+    "category": "Cereal",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Wheat",
+    "hi": "गेहूँ",
+    "scientific": "Triticum aestivum",
+    "category": "Cereal",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Maize",
+    "hi": "मक्का",
+    "scientific": "Zea mays",
+    "category": "Cereal",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Pearl millet",
+    "hi": "बाजरा",
+    "scientific": "Cenchrus americanus",
+    "category": "Cereal",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Sorghum",
+    "hi": "ज्वार",
+    "scientific": "Sorghum bicolor",
+    "category": "Cereal",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Barley",
+    "hi": "जौ",
+    "scientific": "Hordeum vulgare",
+    "category": "Cereal",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Chickpea",
+    "hi": "चना",
+    "scientific": "Cicer arietinum",
+    "category": "Pulse",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Lentil",
+    "hi": "मसूर",
+    "scientific": "Lens culinaris",
+    "category": "Pulse",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Pigeon pea",
+    "hi": "अरहर",
+    "scientific": "Cajanus cajan",
+    "category": "Pulse",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Green gram",
+    "hi": "मूंग",
+    "scientific": "Vigna radiata",
+    "category": "Pulse",
+    "seasons": [
+      "kharif",
+      "zaid"
+    ]
+  },
+  {
+    "name": "Black gram",
+    "hi": "उड़द",
+    "scientific": "Vigna mungo",
+    "category": "Pulse",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Field pea",
+    "hi": "मटर",
+    "scientific": "Pisum sativum",
+    "category": "Pulse",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Mustard",
+    "hi": "सरसों",
+    "scientific": "Brassica juncea",
+    "category": "Oilseed",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Sesame",
+    "hi": "तिल",
+    "scientific": "Sesamum indicum",
+    "category": "Oilseed",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Groundnut",
+    "hi": "मूंगफली",
+    "scientific": "Arachis hypogaea",
+    "category": "Oilseed",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Soybean",
+    "hi": "सोयाबीन",
+    "scientific": "Glycine max",
+    "category": "Oilseed",
+    "seasons": [
+      "kharif"
+    ]
+  },
+  {
+    "name": "Sugarcane",
+    "hi": "गन्ना",
+    "scientific": "Saccharum officinarum",
+    "category": "Commercial",
+    "seasons": [
+      "variable"
+    ]
+  },
+  {
+    "name": "Potato",
+    "hi": "आलू",
+    "scientific": "Solanum tuberosum",
+    "category": "Vegetable",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Onion",
+    "hi": "प्याज",
+    "scientific": "Allium cepa",
+    "category": "Vegetable",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Tomato",
+    "hi": "टमाटर",
+    "scientific": "Solanum lycopersicum",
+    "category": "Vegetable",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Cauliflower",
+    "hi": "फूलगोभी",
+    "scientific": "Brassica oleracea var. botrytis",
+    "category": "Vegetable",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Cabbage",
+    "hi": "पत्तागोभी",
+    "scientific": "Brassica oleracea var. capitata",
+    "category": "Vegetable",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Carrot",
+    "hi": "गाजर",
+    "scientific": "Daucus carota",
+    "category": "Vegetable",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Brinjal",
+    "hi": "बैंगन",
+    "scientific": "Solanum melongena",
+    "category": "Vegetable",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Cucumber",
+    "hi": "खीरा",
+    "scientific": "Cucumis sativus",
+    "category": "Vegetable",
+    "seasons": [
+      "zaid"
+    ]
+  },
+  {
+    "name": "Watermelon",
+    "hi": "तरबूज",
+    "scientific": "Citrullus lanatus",
+    "category": "Fruit crop",
+    "seasons": [
+      "zaid"
+    ]
+  },
+  {
+    "name": "Muskmelon",
+    "hi": "खरबूजा",
+    "scientific": "Cucumis melo",
+    "category": "Fruit crop",
+    "seasons": [
+      "zaid"
+    ]
+  },
+  {
+    "name": "Garlic",
+    "hi": "लहसुन",
+    "scientific": "Allium sativum",
+    "category": "Spice",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Coriander",
+    "hi": "धनिया",
+    "scientific": "Coriandrum sativum",
+    "category": "Spice",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Fenugreek",
+    "hi": "मेथी",
+    "scientific": "Trigonella foenum-graecum",
+    "category": "Spice",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Fennel",
+    "hi": "सौंफ",
+    "scientific": "Foeniculum vulgare",
+    "category": "Spice",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Berseem",
+    "hi": "बरसीम",
+    "scientific": "Trifolium alexandrinum",
+    "category": "Fodder",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Oats",
+    "hi": "जई",
+    "scientific": "Avena sativa",
+    "category": "Fodder",
+    "seasons": [
+      "rabi"
+    ]
+  },
+  {
+    "name": "Papaya",
+    "hi": "पपीता",
+    "scientific": "Carica papaya",
+    "category": "Fruit crop",
+    "seasons": [
+      "variable"
+    ]
+  }
+]

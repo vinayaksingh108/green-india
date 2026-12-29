@@ -4,6 +4,8 @@ import RouteLink from './RouteLink';
 import LOCS from '../data/plantationLocations.json';
 import ponds from '../data/pondReferences.json';
 import SPECIES from '../data/species.json';
+import REFERENCE from '../data/upSpeciesReference.json';
+import EXTRA from '../data/extraTrees.json';
 
 export const mail = 'vrikshsetu9@gmail.com';
 export const up = 'explore/uttar-pradesh';
@@ -35,7 +37,7 @@ export function Metrics({total}) {
   const stats = [
     [MapPinned, total, bi('Districts mapped','ज़िले मानचित्र पर'), up],
     [FileText, LOCS.length + ponds.length, bi('Map records','मानचित्र अभिलेख'), up+'/records'],
-    [Trees, SPECIES.length, bi('Tree species','वृक्ष प्रजातियाँ'), 'species'],
+    [Trees, SPECIES.length + REFERENCE.length + EXTRA.length, bi('Tree entries','वृक्ष प्रविष्टियाँ'), 'species'],
     [Leaf, new Set(LOCS.map(l=>l.landUse).filter(Boolean)).size, bi('Landscape types','भूभाग के प्रकार'), 'dashboard'],
   ];
   return <div className="metrics">{stats.map(([Icon,count,label,path])=>

@@ -150,3 +150,17 @@ main label :is(select,input,textarea){margin-top:6px}
 
 .pond-feature{border-top:1px solid var(--line)}
 .pond-feature p:not(.kicker){color:var(--muted);max-width:72ch;margin:14px 0 22px}
+
+.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.catalog-entry{display:flex;gap:15px;align-items:flex-start;padding:18px;background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0}
+.catalog-icon{display:grid;place-items:center;color:#457a51;background:#edf3e6;border-radius:8px;width:42px;height:42px;flex-shrink:0}
+.catalog-entry h3{font-size:20px;line-height:1.3}
+.catalog-entry h3 span{font:500 14px var(--font-sans);letter-spacing:0;color:var(--muted)}
+.catalog-entry p{font-size:14px;color:var(--muted);margin:5px 0}
+.catalog-entry small{font-size:13px;color:var(--muted)}
+.catalog-note{max-width:80ch;margin:14px 0 20px}
+.catalog-source{margin-top:20px}
+.catalog-sources{display:flex;flex-wrap:wrap;gap:20px;margin-top:24px}
+.crops{margin-top:22px}
+@media(max-width:900px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.catalog-grid{grid-template-columns:1fr}}
